@@ -1,10 +1,10 @@
 import {icon} from './ui-icons.js';
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function vesselMatches(profile,query){const terms=String(query).trim().toUpperCase().split(/\s+/).filter(Boolean),text=[profile.id,profile.engine,profile.family].join(' ').toUpperCase();return terms.every(term=>text.includes(term));}
-export function setupVesselPicker({profiles,getSelected,onSelect,isBusy=()=>false}){
+export function setupVesselPicker({profiles,getSelected,onSelect,isBusy=()=>false,getProfiles=()=>profiles}){
  const dialog=document.getElementById('vesselDialog'),search=document.getElementById('vesselSearch'),grid=document.getElementById('vesselGrid'),count=document.getElementById('vesselCount');let opener=null;
  function render(){
-  const list=Object.values(profiles).filter(p=>vesselMatches(p,search.value)).sort((a,b)=>a.id.localeCompare(b.id));
+  const list=Object.values(getProfiles()).filter(p=>vesselMatches(p,search.value)).sort((a,b)=>a.id.localeCompare(b.id));
   count.textContent=list.length+' vessel'+(list.length===1?'':'s');
   grid.innerHTML=list.length?list.map(p=>{const selected=p.id===getSelected();return `<button type="button" class="vessel-card ${selected?'selected':''}" data-vessel="${escapeHTML(p.id)}" aria-pressed="${selected}"><span class="vessel-symbol">${icon('vessel')}</span><span class="vessel-card-info"><strong>${escapeHTML(p.id)}</strong><span class="vessel-engine">${escapeHTML(p.engine)}</span></span><span class="vessel-selection-mark" aria-hidden="true">${selected?'✓':''}</span><span class="sr-only">${selected?'Selected':''}</span></button>`}).join(''):'<div class="vessel-no-results">No vessels found.</div>';
   grid.querySelectorAll('[data-vessel]').forEach(button=>button.onclick=()=>{if(isBusy())return;const id=button.dataset.vessel;dialog.close();if(id!==getSelected())onSelect(id);});

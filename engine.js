@@ -16,18 +16,28 @@ export function fieldsFor(profile=profiles.RUBY){
  for(const f of [...fields,...extras]){const [id,label,unit]=f,row=profile.rows[id],cell=profile.fields[id]??null;
   if(extras.includes(f)&&!cell)continue;
   const dual=profile.unitCount===2&&Object.hasOwn(profile.fields,id+'2');
-  result.push([id,id==='fuelIndex'&&row?'Average fuel pump index':dual?label+' · Unit 1':label,id==='fuelIndex'&&row?'index':unit,cell,row??null]);
+  result.push([id,profile.fieldLabels?.[id]??(id==='fuelIndex'&&row?'Average fuel pump index':dual?label+' · Unit 1':label),profile.fieldUnits?.[id]??(id==='fuelIndex'&&row?'index':unit),cell,row??null]);
   if(dual)result.push([id+'2',label+' · Unit 2',unit,profile.fields[id+'2'],null]);
  }
  return result;
 }
 export function referenceKey(id,profile=profiles.RUBY){return Object.hasOwn(profile.references,id)?profile.references[id]:referenceKeys[id];}
+export function engineLabelNote(value,profile){
+ const reported=String(value??'').trim(),normalize=text=>String(text??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ if(!reported)return 'Engine not stated · Profile '+profile.engine+'.';
+ return normalize(reported).includes(normalize(profile.family))?null:'Engine label: report '+reported+' · profile '+profile.engine+'. Check shop-test basis.';
+}
+export function loadPercent(cells,profile){const value=number(cells[profile.headers.load_pct]);return value===null?null:Number((value*(profile.loadScale??1)).toPrecision(12));}
+export function powerLoadPercent(cells,profile){const power=profile.effectivePowerCell?number(cells[profile.effectivePowerCell]):null;return power!==null&&profile.mcrKW>0?power/profile.mcrKW*100:null;}
 export function extract(cells,context={},profile=profiles.RUBY,sheetName=profile.sheet){
  const h=profile.headers,vessel=normalizeVessel(cells[h.vessel_name]);
  if(vessel!==profile.id)throw Error('This profile accepts '+profile.id+' reports only. Vessel at '+h.vessel_name+': '+(vessel||'missing'));
- if(!String(cells[h.engine_type]||'').toUpperCase().includes(profile.family))throw Error('Unexpected engine type at '+h.engine_type+'. Expected '+profile.family+' layout.');
  if(number(cells[profile.cylinderCountCell])!==profile.columns.length||!String(cells['A'+profile.rows.pmax]||'').includes('Pmax')||!String(cells['A'+profile.rows.pcomp]||'').includes('Pcomp'))throw Error('The workbook layout does not match the '+profile.id+' profile.');
- const result={context,profile,vessel:profile.id,engine:cells[h.engine_type],date:cells[h.test_date],load:number(cells[h.load_pct]),cells,sheetName,values:{},cylinders:{},warnings:[...profile.warnings]};
+ const result={context:{...profile.defaultContext,...context},profile,vessel:profile.id,engine:String(cells[h.engine_type]??'').trim()||'Not stated',date:cells[h.test_date],load:loadPercent(cells,profile),cells,sheetName,values:{},cylinders:{},warnings:[...profile.warnings]};
+ const note=engineLabelNote(cells[h.engine_type],profile);if(note)result.warnings.push(note);
+ result.powerBasedLoad=powerLoadPercent(cells,profile);
+ if(result.powerBasedLoad!==null&&result.load!==null&&Math.abs(result.powerBasedLoad-result.load)>1)result.warnings.push('Reported load '+result.load.toFixed(2)+'% · power-based '+result.powerBasedLoad.toFixed(2)+'%. Reported load used.');
+
  for(const [id,label,unit,cell,row] of fieldsFor(profile)){
   if(row){const vals=profile.columns.map(c=>number(cells[c+row]));result.cylinders[id]=vals;result.values[id]=mean(vals);const cacheCol='W',cached=number(cells[cacheCol+row]);if(cached===null||result.values[id]!==null&&Math.abs(cached-result.values[id])>0.05)result.warnings.push(label+': recalculated from '+vals.length+' cylinders; cached '+cacheCol+row+' is '+String(cells[cacheCol+row]??'blank')+'.');}
   else{result.values[id]=number(cell?cells[cell]:null);if(profile.id==='RUBY'&&id==='loTemp'&&!/inlet[\s\S]*engine|engine[\s\S]*inlet/i.test(String(cells.J56||''))){result.values[id]=null;result.warnings.push('System oil inlet temperature: source label not confirmed.');}}
@@ -57,7 +67,7 @@ export function assess(report,shop,rules){
  extendedChecks(rows,report,rules,refLoad);
  applyRubyMan(rows,report);
  const cylinderRows=[];
- for(const id of ['pi','pmax','pcomp','egt',...(report.cylinders.fuelIndex?['fuelIndex']:[])])for(let i=0;i<profile.columns.length;i++){const a=report.cylinders[id][i],avg=v[id],t=rules[{pi:'cylPi',pmax:'cylPmax',pcomp:'cylPcomp',egt:'cylEgt',fuelIndex:'cylFuelIndex'}[id]],d=a===null||avg===null?null:a-avg;cylinderRows.push({id,cylinder:i+1,actual:a,average:avg,delta:d,limit:t,unit:id==='egt'?'°C':id==='fuelIndex'?'index':'bar',status:d===null?'Missing input':t===null?'Reference only':Math.abs(d)>t+1e-9?'Out of limit':'Within limit'});}
+ for(const id of ['pi','pmax','pcomp','egt',...(report.cylinders.fuelIndex?['fuelIndex']:[])])for(let i=0;i<profile.columns.length;i++){const a=report.cylinders[id][i],avg=v[id],t=rules[{pi:'cylPi',pmax:'cylPmax',pcomp:'cylPcomp',egt:'cylEgt',fuelIndex:'cylFuelIndex'}[id]],d=a===null||avg===null?null:a-avg;cylinderRows.push({id,cylinder:i+1,actual:a,average:avg,delta:d,limit:t,unit:profile.fieldUnits?.[id]??(id==='egt'?'°C':id==='fuelIndex'?'index':'bar'),status:d===null?'Missing input':t===null?'Reference only':Math.abs(d)>t+1e-9?'Out of limit':'Within limit'});}
  return {refLoad,rows,cylinderRows,rules:{...rules},loadGap:report.load-refLoad};
 }
 function sheetName(report){return report.sheetName||'Service sheet';}

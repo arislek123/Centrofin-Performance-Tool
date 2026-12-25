@@ -1,11 +1,11 @@
 import {installProfiles} from './fleet-data.js';
-import {installLeadReference} from './propulsion.js';
+import {installLeadReference,installPropulsionReferences} from './propulsion.js';
 const leave=()=>{document.documentElement.classList.add('auth-locked');location.replace('./index.html');};
 try{
  const session=await import('./auth-client.js');
  if(!await session.currentUser()||session.sessionExpired()){await session.logout();leave();}
  else{
-  const data=await session.loadReferences();installProfiles(data.profiles);installLeadReference(data.leadVesselReference);
+  const data=await session.loadReferences();installProfiles(data.profiles);installLeadReference(data.leadVesselReference);installPropulsionReferences(data.propulsionReferences||{});
   session.watchAccess(leave);
   const signOut=document.querySelector('#signOut');
   signOut.addEventListener('click',async()=>{
