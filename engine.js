@@ -28,13 +28,16 @@ export function engineLabelNote(value,profile){
  return normalize(reported).includes(normalize(profile.family))?null:'Engine label: report '+reported+' · profile '+profile.engine+'. Check shop-test basis.';
 }
 export function loadPercent(cells,profile){const value=number(cells[profile.headers.load_pct]);return value===null?null:Number((value*(profile.loadScale??1)).toPrecision(12));}
-export function powerLoadPercent(cells,profile){const power=profile.effectivePowerCell?number(cells[profile.effectivePowerCell]):null;return power!==null&&profile.mcrKW>0?power/profile.mcrKW*100:null;}
+export function powerLoadPercent(cells,profile){const power=profile.effectivePowerCell?number(cells[profile.effectivePowerCell]):null,mcr=profile.mcrCell?number(cells[profile.mcrCell]):profile.mcrKW;return power!==null&&mcr>0?power/mcr*100:null;}
 export function extract(cells,context={},profile=profiles.RUBY,sheetName=profile.sheet){
  const h=profile.headers,vessel=normalizeVessel(cells[h.vessel_name]);
  if(vessel!==profile.id)throw Error('This profile accepts '+profile.id+' reports only. Vessel at '+h.vessel_name+': '+(vessel||'missing'));
  if(number(cells[profile.cylinderCountCell])!==profile.columns.length||!String(cells['A'+profile.rows.pmax]||'').includes('Pmax')||!String(cells['A'+profile.rows.pcomp]||'').includes('Pcomp'))throw Error('The workbook layout does not match the '+profile.id+' profile.');
  const result={context:{...profile.defaultContext,...context},profile,vessel:profile.id,engine:String(cells[h.engine_type]??'').trim()||'Not stated',date:cells[h.test_date],load:loadPercent(cells,profile),cells,sheetName,values:{},cylinders:{},warnings:[...profile.warnings]};
  const note=engineLabelNote(cells[h.engine_type],profile);if(note)result.warnings.push(note);
+ const normalize=text=>String(text??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+ for(const check of profile.componentChecks||[]){const text=String(cells[check.cell]??''),reported=check.pattern?text.match(new RegExp(check.pattern,'i'))?.[1]:text;if(!reported||normalize(reported)!==normalize(check.expected))result.warnings.push(check.label+': report '+(reported||'not stated')+' · shop test '+check.expected+'. Check reference basis.');}
+ if(profile.mcrCell&&profile.referenceMcrKW>0){const mcr=number(cells[profile.mcrCell]);if(mcr===null)result.warnings.push('Report MCR missing at '+profile.mcrCell+'; power-based load unavailable.');else if(Math.abs(mcr-profile.referenceMcrKW)>1)result.warnings.push('MCR basis: report '+mcr.toLocaleString('en-GB')+' kW · shop/trials '+profile.referenceMcrKW.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})+' kW. Report MCR used for power-load check.');}
  result.powerBasedLoad=powerLoadPercent(cells,profile);
  if(result.powerBasedLoad!==null&&result.load!==null&&Math.abs(result.powerBasedLoad-result.load)>1)result.warnings.push('Reported load '+result.load.toFixed(2)+'% · power-based '+result.powerBasedLoad.toFixed(2)+'%. Reported load used.');
 

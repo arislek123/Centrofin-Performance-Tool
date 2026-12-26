@@ -1,6 +1,6 @@
 import {fleetSections,fleetSelectionHTML,tankersEmptyHTML,profileFleetSection,sectionProfiles} from './fleet-sections.js';
 import {prepareDownload} from './downloads.js';
-import {mountPropulsion,propulsionPoint,propulsionSourceHTML,propulsionReference,propulsionChart} from './propulsion.js';
+import {mountPropulsion,propulsionPoint,propulsionSourceHTML,propulsionReference,propulsionChart,propulsionSummary} from './propulsion.js';
 import {icon} from './ui-icons.js';
 import {shortComment,measuredLine,cylinderComment} from './comment-text.js';
 import {sources} from './extended-checks.js';
@@ -94,6 +94,7 @@ function render(){
  const report=reports[active]||reports[0];
  const engineNote=report?engineLabelNote(report.cells[profile.headers.engine_type],profile):null;
  const notes=[profile.referenceBasis,engineNote].filter(Boolean),powerLoad=report?powerLoadPercent(report.cells,profile):null;
+ if(report)notes.push(...rawReport(report).warnings.filter(note=>/^MCR basis:|^Report MCR missing|^(Engine|T\/C) serial:/.test(note)));
  if(powerLoad!==null&&Math.abs(powerLoad-rawLoad(report))>1)notes.push('Reported load '+fmt(rawLoad(report),2)+'% · power-based '+fmt(powerLoad,2)+'%. Reported load used.');
  if(notes.length){$('profileNotice').textContent=notes.join(' · ');$('profileNotice').hidden=false;}
  $('fleetDialogLabel').textContent=fleetSections[fleetSection].toUpperCase();
@@ -138,7 +139,7 @@ async function exportPDF(){
  if(pdfBusy)return;const state=current();if(!state)return;const {raw,r,a}=state,button=$('pdf');pdfBusy=true;syncFleetControls();button.disabled=true;button.textContent='Preparing PDF…';
  try{if(!window.jspdf?.jsPDF)throw Error('PDF library is unavailable. Reload the page and try again.');const charts=a.rows.map(x=>({title:x.label,subtitle:`Measured ${fmt(x.actual)} ${x.unit} · Shop test ${fmt(x.reference)} ${x.unit} at ${a.refLoad}% · ${x.status}`,svg:curve(x.id,r)}));
  charts.push(...cylinderIds().map(id=>({title:cylinderLabel(id)+' by cylinder',subtitle:'Cylinder mean and configured deviation limits',svg:cylChart(id,r)})),{title:'Pmax and Pcomp by cylinder',subtitle:'Pmax in green · Pcomp in blue',svg:pressureChart(r)},{title:'Pressure rise by cylinder',subtitle:'Pmax − Pcomp',svg:chart([],null,'Pressure rise','bar',{series:r.cylinders.pmax.map((v,i)=>[i+1,v===null||r.cylinders.pcomp[i]===null?null:v-r.cylinders.pcomp[i]]).filter(p=>p[1]!==null),cylinder:true,cylinderCount:profile.columns.length})});
- const propulsionRef=propulsionReference(profile.id);if(propulsionRef)charts.push(...['rpm','speed'].map(axis=>({title:axis==='rpm'?'Power–RPM':'P–V · Speed–Power',subtitle:(propulsionRef.caption||propulsionRef.vessel)+' · '+(axis==='speed'&&!propulsionRef.points.some(point=>point.speed>0)?'No sea-trial ship-speed points supplied.':'Dashed: cubic estimate · Blue: report')+(propulsionRef.conversionNote?' · '+propulsionRef.conversionNote:''),svg:propulsionChart({reference:propulsionRef,point:propulsionPoint(r),axis,width:560,height:240})})));
+ const propulsionRef=propulsionReference(profile.id);if(propulsionRef)charts.push(...['rpm','speed'].map(axis=>{const reference=propulsionReference(profile.id,axis);return {title:axis==='rpm'?'Power–RPM':'P–V · Speed–Power',subtitle:propulsionSummary(reference,axis)+(reference.conversionNote?' · '+reference.conversionNote:'')+' · '+(reference.notes||[]).join(' '),svg:propulsionChart({reference,point:propulsionPoint(r),axis,width:560,height:240})}}));
  let selected=null,comparisonCharts=[];if(includeComparisonPDF&&comparison){selected={...compareReports(comparison.first,comparison.second,shop,rules),firstDate:comparison.firstDate,secondDate:comparison.secondDate};comparisonCharts=[...selected.rows.map(x=>({title:x.label+' comparison',subtitle:`A: ${selected.firstDate} (${fmt(selected.first.load,2)}%) in blue · B: ${selected.secondDate} (${fmt(selected.second.load,2)}%) in amber · ST in green`,svg:compareCurve(x.id,selected),comparison:true})),...cylinderIds().map(id=>({title:cylinderLabel(id)+' cylinder comparison',subtitle:'A in green · B in blue',svg:compareCylinder(id,selected),comparison:true}))];}
  const doc=await buildPDF({jsPDF:window.jspdf.jsPDF,report:r,assessment:a,reportDate:date(r.date),fileName:raw.name,comment:draft(r,a),charts,comparison:selected,comparisonCharts,progress:(n,total)=>{button.textContent=`PDF ${n}/${total}`}});pdfDownload?.dispose();pdfDownload=prepareDownload(doc.output('blob'),r.vessel.replace(/ /g,'_')+'_Performance_'+date(r.date)+'.pdf');$('message').innerHTML='<div class="notice info download-ready"><span>PDF ready'+(selected?' · selected comparison included':'')+'</span><a href="'+pdfDownload.url+'" download="'+esc(pdfDownload.filename)+'">Download PDF ↓</a></div>';pdfDownload.start();
  }catch(e){message('PDF export failed: '+e.message,'error')}finally{pdfBusy=false;syncFleetControls();button.disabled=!reports.length;button.textContent='PDF report ↓'}
