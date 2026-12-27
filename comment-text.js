@@ -1,4 +1,4 @@
-import {conciseRule} from './status-view.js';
+import {conciseRule} from './status-view.js?v=20261227-reference';
 export function shortComment(input){
  const row={...input,id:input.id.replace(/2$/,'')};
  if(row.guidanceSummary&&row.status!=='Missing input')return conciseRule(row.guidanceSummary);

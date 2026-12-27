@@ -1,5 +1,5 @@
-import {profiles} from './fleet-data.js';
-import {migrateFleetRules} from './man-limits.js';
+import {profiles} from './fleet-data.js?v=20261227-reference';
+import {migrateFleetRules} from './man-limits.js?v=20261227-reference';
 export {profiles};
 export function normalizeVessel(value){return String(value??'').toUpperCase().replace(/^NAME\s+OF\s+VESSEL\s*:\s*/,'').replace(/^M\s*[/\.]?\s*[VT]\.?\s+/,'').replace(/[.]/g,'').replace(/\s+/g,' ').trim();}
 export function detectProfile(cells){const found=Object.values(profiles).filter(p=>normalizeVessel(cells[p.headers.vessel_name])===p.id);if(found.length!==1)throw Error(found.length?'Ambiguous vessel identity in workbook.':'Vessel is missing or is not in the configured fleet.');return found[0];}

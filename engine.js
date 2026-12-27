@@ -1,6 +1,6 @@
-import {applyManLimits,policyRules,cylinderEvidence} from './man-limits.js';
-import {profiles,normalizeVessel} from './fleet.js';
-import {extendedChecks,monitoringDefaults} from './extended-checks.js';
+import {applyManLimits,policyRules,cylinderEvidence} from './man-limits.js?v=20261227-reference';
+import {profiles,normalizeVessel} from './fleet.js?v=20261227-reference';
+import {extendedChecks,monitoringDefaults} from './extended-checks.js?v=20261227-reference';
 export const fields = [
  ['pi','Average Pi','bar',null,23],['pmax','Average Pmax','bar',null,24],['pcomp','Average Pcomp','bar',null,26],['egt','Average exhaust temperature','°C',null,31],
  ['rpm','Engine speed','rpm','I17'],['fuelIndex','Fuel index ECU','%','K17'],['sfoc','Effective fuel consumption','g/kWh','E21'],['scavPressure','Scavenge pressure','bar','V37'],['scavTemp','Scavenge temperature','°C','A52'],['tcSpeed','Turbocharger speed','rpm','N46'],['filterDrop','Air filter pressure drop','mmWC','R46'],['coolerDrop','Air cooler pressure drop','mmWC','T46'],['cwIn','Cooling water inlet','°C','A46'],['cwOut','Cooling water outlet','°C','B46'],['lo','System lubricating oil pressure','bar','J50'],['airBefore','Air before filters','°C','B58'],['airIn','Air cooler inlet','°C','D58'],['airOut','Air cooler outlet','°C','G58'],['exhIn','Turbine exhaust inlet','°C','F38'],['exhOut','Turbine exhaust outlet','°C','H38'],['backPressure','Exhaust back pressure','mmWC','L46']

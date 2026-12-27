@@ -20,7 +20,7 @@ export const manSources={
  water:{kind:'MAN cooling design reference',label:'MAN Project Guide §11.03 / §12.04: 36°C central FW / 32°C seawater; design conditions, not alarm limits',url:'https://studylib.net/doc/28432678/man-bandw-s50me-b9.3-tii-project-manual'},
  ambient:{kind:'MAN tropical design reference',label:'MAN Project Guide §12.04 p.214: ambient air 45°C; design reference, not an operating alarm',url:guide+'?p=214'},
  sfoc:{kind:'MAN conditional guarantee guidance',label:'MAN Project Guide §2.08 p.46: 5% / 6% / 7% at the applicable corrected contractual guarantee point',url:guide+'?p=46'},
- company:{kind:'Company reference',label:'Configured company monitoring reference; not a verified MAN acceptance limit'},
+ reference:{kind:'Configured reference tolerance',label:'Tolerance selected in the tool for comparison with the nearest shop-test point; not a MAN guarantee'},
  vessel:{kind:'Vessel-supplied limit',label:'Installed manual / nameplate or alarm list supplied in report verification'}
 };
 export function engineGroup(profile){
@@ -44,47 +44,85 @@ export function oilGuidance(profile){
  return {S50MCC:[2.0,2.3,1.6],S70MC:[2.1,2.4,1.7],S70MCC:[2.2,2.5,1.8]}[String(profile.family).replace(/[^A-Z0-9]/g,'')]||null;
 }
 export function cylinderEvidence(profile,id){
- if(!engineGroup(profile))return manSources.company;
- return id==='pcomp'?manSources.compression:id==='fuelIndex'?{...manSources.company,label:'Company cylinder pump-index tolerance ±3 in the reported units'}:id==='egt'&&engineGroup(profile)==='ME'?{...manSources.company,label:'Company cylinder exhaust tolerance ±50°C from mean'}:id==='egt'?manSources.exhaust:engineGroup(profile)==='ME'?{...manSources.balance,label:'MAN 6345-0310-0002 §2.1.2 / §2.1.4: Pi ±0.5 bar and Pmax ±3 bar from cylinder mean',url:manualME}:manSources.balance;
+ if(!engineGroup(profile))return manSources.reference;
+ return id==='pcomp'?manSources.compression:id==='fuelIndex'?{...manSources.reference,label:'Cylinder pump-index tolerance ±3 in the reported units'}:id==='egt'&&engineGroup(profile)==='ME'?{...manSources.reference,label:'Cylinder exhaust tolerance ±50°C from mean'}:id==='egt'?manSources.exhaust:engineGroup(profile)==='ME'?{...manSources.balance,label:'MAN 6345-0310-0002 §2.1.2 / §2.1.4: Pi ±0.5 bar and Pmax ±3 bar from cylinder mean',url:manualME}:manSources.balance;
 }
 const numeric=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
 export function applyManLimits(rows,report,rules,referenceLoad){
  const p=report.profile,group=engineGroup(p);if(!group)return;
- const c=report.context||{},v=report.values,atReferenceLoad=Math.abs(report.load-referenceLoad)<=0.5;
- const comparable=atReferenceLoad&&c.referenceComparable===true;
- const row=id=>rows.find(x=>x.id===id);
+ const c=report.context||{},v=report.values,row=id=>rows.find(x=>x.id===id);
+ const fmt=(n,d=1)=>Number(n).toFixed(d),positive=x=>numeric(x)>0;
  function set(id,source,details){const x=row(id);if(!x)return;Object.assign(x,details,{ruleBasis:source.kind,evidence:source});if(x.actual===null)x.status='Missing input';}
- function referenceOnly(id,source,summary){set(id,source,{status:'Reference only',limit:summary,guidanceSummary:summary});}
- // A nearest-load observation remains visible but is not a maker acceptance test.
- for(const id of ['pi','pmax','pcomp','egt']){const x=row(id);if(!x)continue;const unit=id==='egt'?'°C':'bar';set(id,manSources.company,{status:!comparable?'Reference only':x.reference===null?'Missing reference':Math.abs(x.actual-x.reference)>rules[id]+1e-9?'Warning':'Within reference',limit:`Company ±${rules[id]} ${unit} vs shop test`,guidanceSummary:`Company ±${rules[id]} ${unit} vs shop test${comparable?'':'; comparison basis pending'}.`});}
+ function missing(id,message='No applicable limit.'){
+  const x=row(id);if(!x)return;set(id,manSources.reference,{status:'Reference only',limit:message,guidanceSummary:message});
+ }
+ // These are as-reported reference comparisons, not corrected acceptance trials.
+ for(const id of ['pi','pmax','pcomp','egt']){
+  const x=row(id);if(!x)continue;const tolerance=numeric(rules[id]),unit=x.unit;
+  if(!(tolerance>0)){missing(id,'No tolerance set.');continue;}
+  const limit=`±${tolerance} ${unit} vs shop test`;
+  set(id,manSources.reference,{status:x.reference===null?'Missing reference':Math.abs(x.actual-x.reference)>tolerance+1e-9?'Warning':'Within reference',limit,guidanceSummary:limit+'.'});
+ }
  const riseSource=group==='MC'?manSources.riseMC:manSources.riseME;
  const cylinderRises=(report.cylinders.pmax||[]).map((value,i)=>value===null||report.cylinders.pcomp?.[i]===null?null:value-report.cylinders.pcomp[i]).filter(Number.isFinite),maxRise=Math.max(v.rise??-Infinity,...cylinderRises);
- set('rise',riseSource,{status:maxRise>rules.riseMax+1e-9?'Warning':'Within guidance',limit:`≤ ${rules.riseMax} bar (${group} guidance)`,guidanceSummary:`MAN ${group}: ≤${rules.riseMax} bar${maxRise>rules.riseMax+1e-9?'; highest cylinder '+maxRise.toFixed(1)+' bar':''}.`,note:'Maximum pressure-rise guidance applies to individual cylinders as well as the displayed mean. Confirm installed engine instructions.'});
+ set('rise',riseSource,{status:maxRise>rules.riseMax+1e-9?'Warning':'Within guidance',limit:`≤${rules.riseMax} bar`,guidanceSummary:`≤${rules.riseMax} bar${maxRise>rules.riseMax+1e-9?'; highest cylinder '+fmt(maxRise)+' bar':''}.`,note:'Maximum pressure-rise reference; engine-specific instructions prevail.'});
  const installedAlarm=numeric(c.scavAlarm),alarm=installedAlarm>0?installedAlarm:65;
- set('scavTemp',installedAlarm>0?manSources.vessel:manSources.scav,{status:v.scavTemp>=alarm?(installedAlarm>0?'Critical':'Warning'):'Within guidance',limit:`${installedAlarm>0?'Vessel':'MAN published'} alarm ≥${alarm}°C`,guidanceSummary:`${installedAlarm>0?'Vessel':'MAN published'} alarm: ${alarm}°C.`,note:installedAlarm>0?'Vessel-supplied alarm.':'Published MAN guidance; installed alarm not yet confirmed.'});
+ set('scavTemp',installedAlarm>0?manSources.vessel:manSources.scav,{status:v.scavTemp>=alarm?(installedAlarm>0?'Critical':'Warning'):'Within guidance',limit:`<${alarm}°C`,guidanceSummary:`<${alarm}°C.`});
  for(let i=1;i<=(p.unitCount||1);i++){
-  const s=i===1?'':'2';
-  for(const [base,source] of [['filterDrop',manSources.filter],['coolerDrop',manSources.cooler]]){const x=row(base+s);if(!x)continue;set(base+s,source,{status:!comparable?'Review basis':!(x.reference>0)?'Missing reference':x.actual>x.reference*1.5+1e-9?'Warning':'Within guidance',limit:'≤150% of clean reference at corresponding scavenge pressure',guidanceSummary:`MAN: clean reference +50%${comparable?'':'; comparison basis pending'}.`});}
-  const approach=row('approach'+s);if(approach){const baseline=numeric(c['cleanApproach'+s]),ready=c.coolerComparable===true&&baseline>0;set(approach.id,manSources.cooler,{status:!ready?'Review basis':approach.actual>baseline*1.5+1e-9?'Warning':'Within guidance',limit:'≤150% of clean approach at corresponding scavenge pressure',guidanceSummary:`MAN: clean approach +50%${ready?'':'; clean baseline pending'}.`});}
-  const bp=row('backPressure'+s);if(bp){const ready=c.backPressureVerified===true&&Math.abs(report.load-100)<=0.5;set(bp.id,manSources.backPressure,{status:!ready?'Review basis':bp.actual>=350?'Warning':'Within guidance',limit:'<350 mmWC at SMCR, static after T/C',guidanceSummary:`MAN: <350 mmWC at SMCR${ready?'':'; measuring point / load pending'}.`});}
-  referenceOnly('airOut'+s,manSources.cooler,'Use Air out − CW inlet; see air-cooler approach.');
-  const circuit=c.coolingCircuit,waterReady=c.coolingCircuitVerified===true&&['central-fw','seawater'].includes(circuit),waterLimit=circuit==='central-fw'?36:32;
-  set('cwIn'+s,manSources.water,{status:waterReady?(v['cwIn'+s]>waterLimit?'Warning':'Within design reference'):'Reference only',limit:waterReady?`Design inlet ${waterLimit}°C`:'Design inlet 36°C FW / 32°C SW; circuit pending',guidanceSummary:waterReady?`Design reference: ${waterLimit}°C; not an alarm.`:'Design: 36°C FW / 32°C SW; circuit pending.'});
-  const cwOut=row('cwOut'+s),cwIn=row('cwIn'+s),waterRise=numeric(c['cleanWaterRise'+s]);
-  if(cwOut){const actualRise=cwOut.actual===null||cwIn?.actual===null?null:cwOut.actual-cwIn.actual,ready=c.coolerComparable===true&&waterRise>0;set(cwOut.id,manSources.cooler,{status:actualRise===null?'Missing input':!ready?'Review basis':Math.abs(actualRise-waterRise)>waterRise*0.5+1e-9?'Warning':'Within guidance',limit:'Cooler water temperature rise: approximately ±50% of clean reference',guidanceSummary:ready?`Water rise ${actualRise?.toFixed(1)??'—'}°C; clean ${waterRise.toFixed(1)}°C; MAN ±50%.`:'Water-temperature rise: clean reference pending; no fixed outlet limit.'});}
-  referenceOnly('airBefore'+s,manSources.ambient,'Tropical design reference: 45°C; not an alarm.');
+  const suffix=i===1?'':'2';
+  for(const [base,source] of [['filterDrop',manSources.filter],['coolerDrop',manSources.cooler]]){
+   const x=row(base+suffix);if(!x)continue;
+   if(!(x.reference>0)){missing(x.id,'Shop-test reference missing.');continue;}
+   const maximum=x.reference*1.5,limit=`≤150% of shop test (≤${fmt(maximum)} ${x.unit})`;
+   set(x.id,source,{status:x.actual>maximum+1e-9?'Warning':'Within reference',limit,guidanceSummary:limit+'.',note:'Nearest shop-test point, as reported. Published MAN maintenance guidance uses corresponding scavenge pressure.'});
+  }
+  const air=row('airOut'+suffix),waterIn=row('cwIn'+suffix),waterOut=row('cwOut'+suffix),approach=row('approach'+suffix);
+  const sourceApproach=air?.reference!==null&&waterIn?.reference!==null?air.reference-waterIn.reference:null;
+  const baseline=positive(c['cleanApproach'+suffix])?Number(c['cleanApproach'+suffix]):sourceApproach;
+  if(approach){
+   approach.reference=baseline>0?baseline:null;approach.delta=approach.actual===null||approach.reference===null?null:approach.actual-approach.reference;
+   if(baseline>0){const maximum=baseline*1.5,limit=`≤${fmt(maximum)}°C — reference approach +50%`;set(approach.id,manSources.cooler,{status:approach.actual>maximum+1e-9?'Warning':'Within reference',limit,guidanceSummary:limit+'.'});
+    if(air&&waterIn?.actual!==null){const maximumAir=waterIn.actual+maximum,airLimit=`≤${fmt(maximumAir)}°C — CW inlet + ${fmt(maximum)}°C`;set(air.id,manSources.cooler,{status:air.actual>maximumAir+1e-9?'Warning':'Within reference',limit:airLimit,guidanceSummary:airLimit+'.'});}
+    else missing('airOut'+suffix,'Cooling-water inlet missing.');
+   }else{missing(approach.id,'Reference approach missing.');missing('airOut'+suffix,'Reference approach missing.');}
+  }
+  const bp=row('backPressure'+suffix);if(bp)set(bp.id,manSources.backPressure,{status:bp.actual>=350?'Warning':'Within reference',limit:'<350 mmWC',guidanceSummary:'<350 mmWC — static pressure after T/C.',note:'Reference ceiling from the SMCR design condition; not a corrected exhaust-system assessment.'});
+  const circuit=c.coolingCircuit,waterLimit=circuit==='central-fw'?36:circuit==='seawater'?32:null;
+  if(waterIn){
+   const limit=waterLimit!==null?`≤${waterLimit}°C — design reference`:waterIn.actual<=32?'≤32°C — FW/SW design reference':waterIn.actual>36?'≤36°C — design reference':'Coolant circuit not specified.';
+   set(waterIn.id,manSources.water,{status:waterLimit!==null?(waterIn.actual>waterLimit?'Warning':'Within design reference'):waterIn.actual<=32?'Within design reference':waterIn.actual>36?'Warning':'Reference only',limit,guidanceSummary:limit+'.'});
+  }
+  if(waterOut){
+   const sourceRise=waterOut.reference!==null&&waterIn?.reference!==null?waterOut.reference-waterIn.reference:null;
+   const cleanRise=positive(c['cleanWaterRise'+suffix])?Number(c['cleanWaterRise'+suffix]):sourceRise;
+   if(cleanRise>0&&waterIn?.actual!==null){const low=waterIn.actual+cleanRise*0.5,high=waterIn.actual+cleanRise*1.5,limit=`${fmt(low)}–${fmt(high)}°C — reference water rise ±50%`;set(waterOut.id,manSources.cooler,{status:waterOut.actual<low-1e-9||waterOut.actual>high+1e-9?'Warning':'Within reference',limit,guidanceSummary:limit+'.'});}
+   else missing(waterOut.id,'Reference water-temperature rise missing.');
+  }
+  const airBefore=row('airBefore'+suffix);if(airBefore)set(airBefore.id,manSources.ambient,{status:airBefore.actual>45?'Warning':'Within design reference',limit:'≤45°C — tropical design reference',guidanceSummary:'≤45°C — tropical design reference.'});
  }
- const fuel=row('fuelIndex');if(fuel){const pi=row('pi'),ready=comparable&&pi?.actual!==null&&pi?.reference!==null;set('fuelIndex',manSources.fuel,{status:!ready?'Review basis':!(fuel.reference>0)?'Missing reference':fuel.actual>fuel.reference*1.1+1e-9?'Warning':'Within guidance',limit:'About +10% at corresponding Pi; check fuel properties',guidanceSummary:`MAN: about +10% at corresponding Pi${ready?'':'; comparison basis pending'}.`});}
+ const fuel=row('fuelIndex');if(fuel){
+  if(fuel.reference>0){const maximum=fuel.reference*1.1,limit=`≤110% of shop test (≤${fmt(maximum)} ${fuel.unit})`;set(fuel.id,manSources.fuel,{status:fuel.actual>maximum+1e-9?'Warning':'Within reference',limit,guidanceSummary:limit+'.',note:'As-reported reference comparison. MAN guidance evaluates fuel index at corresponding Pi and fuel properties.'});}
+  else missing(fuel.id,'Shop-test reference missing.');
+ }
+ const pressure=row('scavPressure');if(pressure){
+  const tolerance=numeric(rules.scavDeviation);
+  if(pressure.reference>0&&tolerance>0){const low=pressure.reference*(1-tolerance/100),high=pressure.reference*(1+tolerance/100),limit=`${fmt(low,2)}–${fmt(high,2)} bar — shop test ±${tolerance}%`;set(pressure.id,manSources.reference,{status:pressure.actual<low-1e-9||pressure.actual>high+1e-9?'Warning':'Within reference',limit,guidanceSummary:limit+'.'});}
+  else missing(pressure.id,'Scavenge-pressure reference or tolerance missing.');
+ }
  const oil=oilGuidance(p);
- if(oil){const [low,high,alarmOil]=oil,ready=c.systemOilPointVerified===true;set('lo',manSources.oilMC,{status:!ready?'Review basis':v.lo<=alarmOil?'Critical':v.lo<low||v.lo>high?'Warning':'Within guidance',limit:`Normal ${low.toFixed(1)}–${high.toFixed(1)} bar; low alarm ${alarmOil.toFixed(1)} bar`,guidanceSummary:`MAN: ${low.toFixed(1)}–${high.toFixed(1)} bar; low alarm ${alarmOil.toFixed(1)} bar${ready?'':'; point pending'}.`});}
- else referenceOnly('lo',manSources.vessel,'System-oil pressure limit requires the installed engine manual.');
- if(group==='MC'||p.family==='S50ME-B')set('loTemp',manSources.oilTemp,{status:v.loTemp<40||v.loTemp>47?'Warning':'Within guidance',limit:'40–47°C, system oil at engine inlet',guidanceSummary:'MAN inlet oil guidance: 40–47°C; not an alarm.'});
- const speed=numeric(c.smcrRpm),speedReady=speed>0&&c.standardSpeedLimitVerified===true;
- set('rpm',manSources.speed,{status:!speedReady?'Review basis':v.rpm>speed*1.05+1e-9?'Warning':'Within guidance',limit:speedReady?`≤${(speed*1.05).toFixed(2)} rpm (105% confirmed SMCR)`:'105% SMCR rpm; approved diagram required',guidanceSummary:speedReady?`Approved speed ceiling: ${(speed*1.05).toFixed(2)} rpm.`:'MAN standard: 105% SMCR rpm; diagram pending.'});
- const sfoc=row('sfoc');if(sfoc){sfoc.evidence=manSources.sfoc;sfoc.ruleBasis=manSources.sfoc.kind;}
+ if(oil){const [low,high,alarmOil]=oil,limit=`${fmt(low)}–${fmt(high)} bar`;set('lo',manSources.oilMC,{status:v.lo<=alarmOil&&c.systemOilPointVerified===true?'Critical':v.lo<low||v.lo>high?'Warning':'Within reference',limit,guidanceSummary:limit+' — engine-inlet reference.',note:'Published engine-inlet reference range; installed measuring point and alarm settings govern operational decisions.'});}
+ else missing('lo','Engine-inlet oil-pressure limit missing.');
+ if(group==='MC'||p.family==='S50ME-B')set('loTemp',manSources.oilTemp,{status:v.loTemp<40||v.loTemp>47?'Warning':'Within reference',limit:'40–47°C',guidanceSummary:'40–47°C — engine-inlet oil.'});
+ const enteredSpeed=numeric(c.smcrRpm),mcrSpeed=enteredSpeed>0?enteredSpeed:numeric(p.mcrRPM??p.referenceMcrRPM??p.shop?.[100]?.['Engine Speed']);
+ if(mcrSpeed>0){const maximum=mcrSpeed*1.05,limit=`≤${fmt(maximum,2)} rpm — 105% ${enteredSpeed>0?'SMCR':'shop-test MCR rpm'}`;set('rpm',manSources.speed,{status:v.rpm>maximum+1e-9?'Warning':'Within reference',limit,guidanceSummary:limit+'.',note:'Reference speed ceiling only; approved torque/power envelope and barred speed ranges remain separate.'});}
+ else missing('rpm','SMCR speed reference missing.');
+ const sfoc=row('sfoc');if(sfoc){sfoc.evidence=manSources.sfoc;sfoc.ruleBasis=manSources.sfoc.kind;if(sfoc.status==='Review basis'){sfoc.limit='No verified corrected SFOC limit';sfoc.guidanceSummary='No verified corrected SFOC limit.';}}
+ for(const id of ['tcSpeed','tcSpeed2']){const x=row(id);if(x)x.guidanceSummary=x.status==='Review basis'?'Maximum T/C speed missing.':x.limit+'.';}
+ for(const id of ['airIn','airIn2','exhIn','exhIn2','exhOut','exhOut2','receiverPressure','tcOil','barometric'])if(row(id)&&row(id).status==='Reference only')missing(id,'No applicable limit.');
  const normalized=x=>String(x||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
- if(!normalized(report.engine).includes(normalized(p.family)))for(const x of rows)if(x.evidence&&x.ruleBasis!=='Company reference'&&x.status!=='Missing input'){x.status='Review basis';x.guidanceSummary='Report engine differs from the selected reference; confirm limit applicability.';}
+ if(!normalized(report.engine).includes(normalized(p.family)))for(const x of rows)if(x.evidence&&x.ruleBasis!==manSources.reference.kind&&x.status!=='Missing input'){x.status='Review basis';x.guidanceSummary='Engine type does not match the reference.';}
 }
+
 export function documentedLimits(profile){
  const group=engineGroup(profile);if(!group)return [];
  const oil=oilGuidance(profile);

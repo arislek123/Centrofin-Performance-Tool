@@ -1,6 +1,6 @@
-import {config} from './firebase-config.js';
-import {initializeApp,initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,getIdToken} from './firebase-sdk.js';
-import {permittedUser,loginEmail,parseReferenceDocument} from './auth-policy.js';
+import {config} from './firebase-config.js?v=20261227-reference';
+import {initializeApp,initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,getIdToken} from './firebase-sdk.js?v=20261227-reference';
+import {permittedUser,loginEmail,parseReferenceDocument} from './auth-policy.js?v=20261227-reference';
 if(!config?.firebase?.apiKey||!config?.allowedUid)throw Error('Sign-in is not configured.');
 const app=initializeApp(config.firebase);
 const auth=initializeAuth(app,{persistence:browserSessionPersistence});

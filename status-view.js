@@ -1,4 +1,4 @@
-export const reviewExplanation='Review: an applicable limit, measurement or comparison basis has not been confirmed.';
+export const reviewExplanation='Review: a required measurement, reference value or usable limit is missing.';
 export function statusInfo(status){
  if(status==='Accepted'||/^Within\b/.test(status||''))return {label:'Accepted',tone:'accepted'};
  if(['Out of limit','Warning','Critical'].includes(status))return {label:'Out of limit',tone:'bad'};
