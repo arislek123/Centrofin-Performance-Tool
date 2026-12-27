@@ -1,4 +1,4 @@
-import {chartMetadata} from './chart-data.js?v=20261227-kapsali-engine-load';
+import {chartMetadata} from './chart-data.js?v=20261227-kapsali-clean-chart';
 
 const positive=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -42,8 +42,7 @@ export function engineLoadModel({profile,reference=null,point=null,history=[],pr
   {name:'MAN line 4 · torque/speed reference',kind:'engine-reference',color:'#5c7380',marker:null,line:true,points:torque},
   {name:'MAN line 5 · MEP reference',kind:'engine-reference',color:'#5c7380',marker:null,line:true,points:[{x:knee,y:power*.967},{x:rpm,y:power}]},
   {name:'MAN line 7 · continuous-power reference',kind:'engine-reference',color:'#5c7380',marker:null,line:true,points:[{x:rpm,y:power},{x:right,y:power}]},
-  {name:'MAN line 3 · speed reference',kind:'engine-reference',color:'#5c7380',marker:null,line:true,points:[{x:right,y:0},{x:right,y:power}]},
-  {name:'Engine layout curve · standard A = M',kind:'layout',color:'#8d9ba4',marker:null,line:true,dashed:true,points:sample(xmin,rpm,101,n=>power*(n/rpm)**3)}
+  {name:'MAN line 3 · speed reference',kind:'engine-reference',color:'#5c7380',marker:null,line:true,points:[{x:right,y:0},{x:right,y:power}]}
  ];
  if(prediction&&trials.length>=2){const to=Math.max(...trials.map(p=>p.rpm));if(to>xmin)series.push({name:'Sea-trial prediction · cubic estimate',kind:'prediction',color:'#0a8c76',marker:null,line:true,dashed:true,curve:{k:prediction.k,exponent:3,from:xmin,to},points:sample(xmin,to,121,prediction.predict)});}
  if(previous.length)series.push({name:'Previous reports',kind:'history',color:'#b4c4cc',marker:'circle',line:false,points:previous.map(p=>({x:p.rpm,y:p.power,label:reportDate(p.date)}))});
@@ -77,7 +76,7 @@ export function engineLoadChart({profile,reference=null,point=null,history=[],pr
  svg+=`<text class="label" x="${L}" y="17">Power (kW)</text><text class="label" x="${W-R}" y="17" text-anchor="end">${small?'MAN reference':'MAN standard · With VIT · reference only'}</text><text class="label" x="${L+pw/2}" y="${H-7}" text-anchor="middle">Engine speed (rpm)</text><g clip-path="url(#${clip})">`;
  for(const area of model.areas)svg+=`<path d="${path(area.points)} Z" fill="${area.color}" fill-opacity="0.9"/>`;
  for(const s of model.series){
-  if(s.line)svg+=`<path class="${s.kind==='prediction'?'propulsion-prediction ':''}engine-${s.kind}" d="${path(s.points)}" fill="none" stroke="${s.color}" stroke-width="${s.kind==='prediction'?2.4:s.kind==='layout'?1.3:2}"${s.dashed?' stroke-dasharray="6 5"':''}><title>${esc(s.name)}</title></path>`;
+  if(s.line)svg+=`<path class="${s.kind==='prediction'?'propulsion-prediction ':''}engine-${s.kind}" d="${path(s.points)}" fill="none" stroke="${s.color}" stroke-width="${s.kind==='prediction'?2.4:2}"${s.dashed?' stroke-dasharray="6 5"':''}><title>${esc(s.name)}</title></path>`;
   if(!s.marker)continue;
   s.points.forEach(p=>{const title=esc(s.name+' · '+(p.label||'')+' · '+fmt(p.x,2)+' rpm · '+fmt(p.y,2)+' kW');
    svg+=`<g class="${s.kind==='reference'?'engine-trial':s.kind==='measurement'?'engine-report':''}"><title>${title}</title>`;
@@ -96,8 +95,3 @@ export function engineLoadChart({profile,reference=null,point=null,history=[],pr
  return svg+'</g>'+`<rect class="propulsion-frame" x="${L}" y="${T}" width="${pw}" height="${ph}" fill="none"/>`+chartMetadata(model)+'</svg>';
 }
 
-export function engineLoadBasisHTML(profile){
- if(!hasEngineLoad(profile))return '';
- const pairs=[['Maker reference',loadDiagramBasis.book+'; '+loadDiagramBasis.section],['Applicability',loadDiagramBasis.scope],['VIT evidence','Kapsali ME SHOP TEST.PDF, PDF p.21: populated VIT index; pp.23–29: V.I.T control air / VIT index.'],['Rating',fmt(profile.referenceMcrKW/.73549875)+' PS × 0.73549875 = '+fmt(profile.referenceMcrKW,2)+' kW / '+fmt(profile.mcrRpm,1)+' rpm. ENG-004 layout: '+fmt(profile.mcrKW)+' kW.'],['Construction',loadDiagramBasis.construction],['Scope',loadDiagramBasis.qualification]];
- return `<details class="engine-load-basis"><summary>Diagram basis</summary><dl>${pairs.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl></details>`;
-}
