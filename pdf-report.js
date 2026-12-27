@@ -1,6 +1,7 @@
-import {statusInfo,reviewExplanation} from './status-view.js?v=20261227-audit';
-import {drawVectorChart} from './pdf-vectors.js?v=20261227-audit';
-import {shortComment} from './comment-text.js?v=20261227-audit';
+import {screeningExplanation} from './reference-screen.js?v=20261227-screen';
+import {statusInfo,reviewExplanation} from './status-view.js?v=20261227-screen';
+import {drawVectorChart} from './pdf-vectors.js?v=20261227-screen';
+import {shortComment} from './comment-text.js?v=20261227-screen';
 const ink=[27,52,64],muted=[112,132,143],green=[10,140,118],red=[183,74,70];
 const clean=s=>String(s??'').replace(/−/g,'-').replace(/[–—]/g,'-').replace(/Δ/g,'Delta ').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/•/g,'-').replace(/\u200b/g,'');
 const fmt=(n,d=1)=>n===null||n===undefined?'-':Number(n).toFixed(d);
@@ -12,7 +13,7 @@ export async function rasterizeChart(svg){
 }
 export async function buildPDF({jsPDF,report,assessment,reportDate,fileName,comment,charts,comparison=null,comparisonCharts=[],renderImage=null,progress=()=>{}}){
  const doc=new jsPDF({unit:'mm',format:'a4',compress:true}),M=16,W=178;let y=46;
- const fonts=await import('./font-data.js?v=20261227-audit');doc.addFileToVFS('Trust-Normal.ttf',fonts.normal);doc.addFont('Trust-Normal.ttf','TrustFont','normal');doc.addFileToVFS('Trust-Bold.ttf',fonts.bold);doc.addFont('Trust-Bold.ttf','TrustFont','bold');
+ const fonts=await import('./font-data.js?v=20261227-screen');doc.addFileToVFS('Trust-Normal.ttf',fonts.normal);doc.addFont('Trust-Normal.ttf','TrustFont','normal');doc.addFileToVFS('Trust-Bold.ttf',fonts.bold);doc.addFont('Trust-Bold.ttf','TrustFont','bold');
  doc.setProperties({title:`${report.vessel} Main Engine Performance - ${reportDate}`,subject:'ENG-004 performance evaluation',author:'Technical Department',creator:'Centrofin Performance Tool'});
  function header(section){doc.setFillColor(...ink);doc.rect(0,0,210,27,'F');doc.setTextColor(255,255,255);doc.setFont('TrustFont','bold');doc.setFontSize(13);doc.text('CENTROFIN',M,13);doc.setFont('TrustFont','normal');doc.setFontSize(8);doc.text(clean('PERFORMANCE TOOL  |  '+report.vessel),M,20);doc.text(clean(reportDate),194,13,{align:'right'});doc.setTextColor(...ink);doc.setFont('TrustFont','bold');doc.setFontSize(15);doc.text(clean(section),M,39);y=48;}
  function page(section){doc.addPage();header(section)}
@@ -25,7 +26,7 @@ export async function buildPDF({jsPDF,report,assessment,reportDate,fileName,comm
  const flags=assessment.rows.filter(x=>['Out of limit','Warning','Critical'].includes(x.status)).length,cylFlags=assessment.cylinderRows.filter(x=>['Out of limit','Warning','Critical'].includes(x.status)).length;
  table(['Engine load','Engine speed','SFOC','Findings'],[[fmt(report.load,2)+'%',fmt(report.values.rpm)+' rpm',fmt(report.values.sfoc,report.profile.displayDecimals?.sfoc??1)+' g/kWh',`${flags} engine / ${cylFlags} cylinder`]], [44,44,45,45]);
  text(`Report load: ${fmt(report.load,2)}% | Shop-test reference: ${assessment.refLoad}% | Nearest load point; no interpolation.`,9);
- text('SFOC as reported; no correction applied. Evaluation rules and reference-only parameters are listed below.',8.5,muted);
+ text(screeningExplanation,8.5,muted);text('SFOC as reported; no ISO correction applied.',8.5,muted);
  if([...assessment.rows,...assessment.cylinderRows].some(x=>statusInfo(x.status).tone==='review'))text(reviewExplanation,8.5,muted);section('Technical comment');text(comment,8.8);
  if(report.warnings.length){const needed=14+report.warnings.reduce((n,w)=>n+doc.splitTextToSize(clean(w),W).length*4+3,0);if(y+needed>272)page('Source integrity and verification');else section('Source integrity checks');report.warnings.forEach(w=>text('- '+w,8,muted));}
  const cylinderSources=[...new Map(assessment.cylinderRows.filter(x=>x.evidence).map(x=>[x.id,{label:'Cylinder '+x.id.toUpperCase(),status:x.evidence.kind,evidence:x.evidence}])).values()];const referencedRows=[...assessment.rows.filter(x=>x.evidence),...cylinderSources];if(referencedRows.length){section('Rule sources and verification');table(['Parameter','Source'],referencedRows.map(x=>[x.label,x.evidence.label]),[51,127]);}

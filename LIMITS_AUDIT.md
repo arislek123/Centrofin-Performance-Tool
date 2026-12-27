@@ -4,6 +4,8 @@
 
 ## Findings and active rules
 
+Accepted / Out of limit evaluates the displayed criterion. Ref. marks an approximate reference screen; its result does not verify installed alarms, matching operating conditions or manufacturer compliance. The original documented-basis result is retained in the Excel export. The shop-test screen uses the nearest recorded load point without interpolation.
+
 | Parameter | Audited treatment |
 | --- | --- |
 | Mean Pi versus shop test | Review basis; ±0.5 bar is a cylinder-balancing criterion. |
@@ -15,20 +17,20 @@
 | Cylinder Pcomp | ±3 bar from mean, training guidance; not an installed alarm. |
 | Cylinder exhaust temperature | User-selected ±50°C monitoring tolerance, not certification of installed alarm logic. |
 | Cylinder pump index | User-selected ±3 in reported units; not a MAN universal tolerance. |
-| Pressure rise | Each cylinder checked. MC/MC-C: 35 bar; ME-B: 40 bar guidance. ME-C: published revisions differ; installed limit required. No universal 20 bar minimum. |
-| Scavenge temperature | Installed alarm required; automation books and 2024 paper differ in alarm/slowdown descriptions. |
-| Filter pressure drop | +50% cleaning threshold; requires clean reference at matching scavenge pressure. Threshold reached at 150%. |
-| Cooler pressure drop | Approximate +50% clean-reference guidance at matching scavenge pressure. |
-| Cooler approach / air outlet | Evaluate Air out minus CW in against clean approach at matching operating basis. |
+| Pressure rise | Each cylinder checked. MC/MC-C: 35 bar; ME-B: 40 bar guidance. ME-C: compare both published 35/40 bar maxima; an intermediate result requires the installed limit. No universal 20 bar minimum. |
+| Scavenge temperature | Documented vessel alarm takes precedence. Otherwise compare both 55°C manual and 65°C ambient-paper references; an intermediate result requires the installed setting. |
+| Filter pressure drop | Shop +50% reference screen. Published cleaning criterion uses matching scavenge pressure and reaches its threshold at 150%. |
+| Cooler pressure drop | Shop +50% reference screen; manufacturer diagnosis uses matching scavenge pressure and clean reference. |
+| Cooler approach / air outlet | Screen Air out minus CW in against reference approach +50%; documented diagnosis requires matching operating basis. |
 | Cooler water outlet | Evaluate CW out minus CW in; a changed inlet temperature is not itself cooler deterioration. |
-| Mean fuel index | Approximate +10% maintenance guidance at matching Pi, index scale and fuel basis; not a universal ECU alarm. |
+| Mean fuel index | Shop +10% reference screen. Published maintenance diagnosis requires matching Pi, index scale and fuel properties; this is not a universal ECU alarm. |
 | Scavenge pressure | Unverified fixed ±10% comparison inactive. |
-| Exhaust back pressure | Static after-T/C SMCR criterion <350 mmWC; 300 mmWC is design margin. Monthly part-load values cannot establish SMCR compliance. |
-| Engine speed | Approved speed ceiling and specified MCR required. Shop-test MCR is not automatically the installed SMCR. This checks speed only, not the full torque/power envelope. |
-| System oil pressure | Family-specific normal ranges require MCR, the documented oil arrangement and gauge location. Not installed alarm/shutdown settings. |
-| System oil inlet temperature | Normal 40–47°C guidance requires correct inlet measurement and operating basis. |
-| Cooler-water inlet | 36°C FW / 32°C SW design references; no automatic operating pass/fail. |
-| Air before filters | 45°C tropical design reference; no automatic operating pass/fail. |
+| Exhaust back pressure | <350 mmWC SMCR reference screen; 300 mmWC is design margin. A part-load reading does not establish SMCR compliance. |
+| Engine speed | Approved ceiling used when documented; otherwise explicitly labelled 105% shop-test rated-speed reference. No approved torque/power-envelope verdict is inferred. |
+| System oil pressure | Family-specific normal-range screen. Manufacturer application requires MCR, oil arrangement and gauge location; installed alarms are not inferred. |
+| System oil inlet temperature | Normal 40–47°C inlet-reference screen. Installed alarm and measuring-basis verification remain separate. |
+| Cooler-water inlet | 36°C FW / 32°C SW design-reference screen. Unknown circuit remains Review basis between the two maxima. |
+| Air before filters | 45°C tropical design-reference screen, with explicit reference status. |
 | SFOC | Corrected measured/reference values, one contractual guarantee point and applicable tolerance required. The S50ME-B9.3 5/6/7% schedule is not extended automatically to other models. |
 | T/C speed | Documented component maximum required. Supplied source maxima retained. |
 | Turbine inlet temperature | Component continuous-temperature limit required. |
@@ -60,4 +62,4 @@ These are normal-service guidance at MCR, not low-pressure alarm values.
 - MAN B&W, *S50ME-B9.3-TII Project Guide*: 2.04 p.2/9; 2.08 p.1/2; 8.05 p.1/5; 11.03 p.2/3; 12.04 p.1/1; 15.05 p.1/3. Cross-family use is limited to chapters explicitly naming that scope.
 - MAN Energy Solutions, *Influence of ambient temperature conditions* (2024), p.19.
 
-The applicable vessel manuals, approved diagrams, alarm schedules and contractual documents take precedence over general books. Public copies establish published guidance; they do not prove the installed configuration. Unverified applicability is labelled Review basis. No automatic ISO correction, reference interpolation or shared report storage was added.
+The applicable vessel manuals, approved diagrams, alarm schedules and contractual documents take precedence over general books. Public copies establish published guidance; they do not prove the installed configuration. Unavailable criteria and unresolved applicability are labelled Review basis. Approximate reference screens remain explicitly labelled Ref. and retain the documented-basis result separately. No automatic ISO correction, reference interpolation or shared report storage was added.
