@@ -141,3 +141,5 @@ svg.chart[role="button"]{cursor:zoom-in;border-radius:6px;transition:background 
 .checking-session body{visibility:hidden}#authMessage{padding:12px 16px;margin:0 0 12px;border-radius:6px;background:#fff0ec;color:#8c3227;font-size:13px}
 
 .auth-locked body{visibility:hidden}
+
+.tag.accepted{color:#08745f;background:#e8f5ef}.tag.bad{color:#b13c36;background:#fdecea}.tag.review{color:#986e33;background:#fbf5e9}.cylinder-matrix td .tag{display:block;width:max-content;margin-top:5px}.evaluation-review-note{font-size:11px}

@@ -2,6 +2,12 @@
 
 Static website for GitHub Pages. Extract the website ZIP and upload all included files directly to the repository root, including .nojekyll. Enable Pages from main / root. No build or application subfolders are required.
 
+## Status indicators
+
+All evaluated parameters and cylinder values use Accepted (green), Out of limit (red) or Review (amber). Review also covers missing inputs, missing references and unconfirmed comparison conditions. It never counts as acceptance. The underlying limits and calculations are unchanged.
+
+The same labels appear in comparison tables, PDF reports and Excel evaluations. PDF status text is coloured; Excel status columns use native conditional formatting. One shared review note replaces repeated comparison-basis messages in individual rows.
+
 ## Engine limits update · 27 December 2026
 
 All 13 configured vessels use engine-family guidance. Cylinder tolerances are Pi ±0.5 bar, Pmax ±3 bar, Pcomp ±3 bar (training guidance), exhaust temperature ±50°C and pump index ±3 in the reported units where cylinder data exists. Pump-index tolerance and ME exhaust tolerance are company references.

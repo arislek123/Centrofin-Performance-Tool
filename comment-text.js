@@ -1,6 +1,7 @@
+import {conciseRule} from './status-view.js';
 export function shortComment(input){
  const row={...input,id:input.id.replace(/2$/,'')};
- if(row.guidanceSummary&&row.status!=='Missing input')return row.guidanceSummary;
+ if(row.guidanceSummary&&row.status!=='Missing input')return conciseRule(row.guidanceSummary);
  if(row.status==='Reference only')return 'Reference only.';
  if(row.status==='Missing input')return 'Measurement missing.';
  if(row.status==='Missing reference')return 'Reference missing.';
@@ -8,7 +9,7 @@ export function shortComment(input){
  if(row.id==='sfoc'){
   if(row.status==='Review basis'){
    const p=row.actual!==null&&row.reference>0?(row.actual/row.reference-1)*100:null;
-   return (p===null?'':`${Math.abs(p).toFixed(1)}% ${p>=0?'above':'below'} shop test. `)+'Corrected comparison pending.';
+   return (p===null?'':`${Math.abs(p).toFixed(1)}% ${p>=0?'above':'below'} shop test. `)+'Corrected guarantee basis required.';
   }
   return `Corrected deviation ${row.correctedDeviation?.toFixed(1)??'—'}%; tolerance ${row.allowedDeviation??'—'}%.`;
  }
