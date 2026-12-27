@@ -1,8 +1,18 @@
 # Centrofin Performance Tool
 
-Static website for GitHub Pages. Extract the website ZIP and upload all 44 files directly to the repository root, including .nojekyll. Enable Pages from main / root. No build or application subfolders are required.
+Static website for GitHub Pages. Extract the website ZIP and upload all included files directly to the repository root, including .nojekyll. Enable Pages from main / root. No build or application subfolders are required.
 
-## KAPSALI update
+## Engine limits update · 27 December 2026
+
+All 13 configured vessels use engine-family guidance. Cylinder tolerances are Pi ±0.5 bar, Pmax ±3 bar, Pcomp ±3 bar (training guidance), exhaust temperature ±50°C and pump index ±3 in the reported units where cylinder data exists. Pump-index tolerance and ME exhaust tolerance are company references.
+
+Pressure rise uses a maximum of 35 bar for the configured MC/MC-C families and 40 bar for the configured ME families; no blanket 20 bar minimum is applied. Model-specific system-oil inlet guidance is displayed for MC engines and requires a confirmed measuring point. Published scavenge receiver alarm guidance is 65°C; entered vessel alarm settings take precedence.
+
+Filter/cooler pressure-drop +50%, pump-index +10% and cooler approach / water-rise comparisons require a confirmed comparable operating point or clean baseline. Nearest-load shop values remain visible without interpolation. Design temperatures are labelled as design references. SFOC still requires verified corrected values, contractual load point and model applicability. No automatic ISO correction is introduced.
+
+Sources and their scope are included in Rules & sources, PDF reports and Excel exports. Existing saved limits migrate to the current guidance; imported reports and report verification are retained. The public update uses the existing protected reference data: no new Firebase reference payload is required for these rule changes.
+
+## KAPSALI reference installation
 
 Tankers now supports APNOIA and KAPSALI. All 11 existing bulk-carrier profiles are retained. The protected reference document must also be updated using the separate private Firebase package; the public website ZIP does not contain vessel reference values.
 

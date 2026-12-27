@@ -1,4 +1,5 @@
 import {profiles} from './fleet-data.js';
+import {migrateFleetRules} from './man-limits.js';
 export {profiles};
 export function normalizeVessel(value){return String(value??'').toUpperCase().replace(/^NAME\s+OF\s+VESSEL\s*:\s*/,'').replace(/^M\s*[/\.]?\s*[VT]\.?\s+/,'').replace(/[.]/g,'').replace(/\s+/g,' ').trim();}
 export function detectProfile(cells){const found=Object.values(profiles).filter(p=>normalizeVessel(cells[p.headers.vessel_name])===p.id);if(found.length!==1)throw Error(found.length?'Ambiguous vessel identity in workbook.':'Vessel is missing or is not in the configured fleet.');return found[0];}
@@ -10,8 +11,8 @@ export function selectWorkbook(workbook,convertCell){
 export function reportKey(raw){return JSON.stringify([raw.vesselId||detectProfile(raw.cells).id,raw.sheetName||'',raw.cells]);}
 export function loadFleet(storage){
  const state={version:1,vesselId:'RUBY',reports:{},rules:{}};
- try{const saved=JSON.parse(storage.getItem('trustbulkers-fleet-v1')||'null');if(saved&&saved.version===1){state.vesselId=profiles[saved.vesselId]?saved.vesselId:'RUBY';state.reports=saved.reports||{};state.rules=saved.rules||{};return state;}}catch{}
+ try{const saved=JSON.parse(storage.getItem('trustbulkers-fleet-v1')||'null');if(saved&&saved.version===1){state.vesselId=profiles[saved.vesselId]?saved.vesselId:'RUBY';state.reports=saved.reports||{};state.rules=saved.rules||{};state.ruleRevision=saved.ruleRevision;return migrateFleetRules(state,profiles);}}catch{}
  try{state.reports.RUBY=JSON.parse(storage.getItem('ruby-reports-v1')||'[]');state.rules.RUBY=JSON.parse(storage.getItem('ruby-rules-v1')||'{}');}catch{}
- return state;
+ return migrateFleetRules(state,profiles);
 }
 export function saveFleet(storage,state){storage.setItem('trustbulkers-fleet-v1',JSON.stringify(state));}
