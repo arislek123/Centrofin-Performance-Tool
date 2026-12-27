@@ -14,11 +14,21 @@ The engine-speed fallback is explicitly labelled 105% of shop-test rated speed; 
 
 Scavenge temperature is compared with both published 55°C automation-manual and 65°C ambient-paper references: below both is Accepted; at/above both is Out of limit; between them requires the installed alarm. A documented vessel alarm takes precedence. MC/MC-C pressure-rise guidance is 35 bar, ME-B guidance 40 bar. ME-C screens check both published 35/40 bar maxima, retaining Review basis between them unless an applicable vessel limit is documented. Every cylinder is checked, including the highest rise.
 
-Mean Pi/Pmax/Pcomp/EGT do not use cylinder-balancing tolerances against shop test. The unverified ±10% scavenge-pressure check stays inactive. Their measured values and differences remain visible with Review basis. Cylinder monitoring retains Pi ±0.5 bar, Pmax ±3 bar, Pcomp ±3 bar training guidance, and the selected E/G ±50°C and pump index ±3 in reported units.
+## Selected monitoring criteria · 27 December 2026
 
-SFOC requires verified corrected measured/reference values and the applicable contractual guarantee point/tolerance. T/C speed requires a documented component maximum. These limits are not invented to force a pass/fail. A source cell reused for both system-oil and T/C-oil pressure does not identify a separate T/C reading; the latter remains blank with a source warning. Engine-family mismatch blocks acceptance.
+The selected monitoring checks are Pmax ±5% against a corrected reference at matching Pi, Pcomp ±5% on the absolute compression/scavenge-pressure ratio against a comparable clean reference, mean E/G no more than reference +50°C, ISO/LCV-corrected SFOC no more than reference +5%, and corrected scavenge pressure no less than 90% of reference. These are selected monitoring criteria, not published manufacturer safety limits. Average Pi has no general shop-test tolerance.
+
+For the active imported report, open Reference → Monitoring comparison. Enter the comparison values, the reference Pi or load, and the source. Confirm the corresponding comparison basis. Each report retains its own inputs. Pmax requires matching report Pi; Pcomp, E/G, SFOC and scavenge pressure require matching declared report load and confirmed engine mode. No automatic ISO correction, nearest-point substitution, interpolation, or silent clean-reference assumption is performed. Pcomp uses (Pcomp gauge + barometric)/(Pscav gauge + barometric), with both barometric pressures entered in bar absolute.
+
+Accepted means within the displayed criterion. A failed selected criterion shows Out of monitoring limit in red. Missing comparison values, source or confirmed conditions retain Review basis; missing report measurements show Review. The displayed measured/shop values stay as reported; evaluated corrected values or pressure ratios appear in the rule and in dedicated Excel comparison columns. Cylinder E/G remains separately ±50°C from the cylinder mean; this is independent of the +50°C mean-versus-reference check.
+
+Existing verified SFOC contractual assessments are retained as a separate SFOC contractual guarantee row when applicable. The selected 5% monitoring check does not replace the applicable contract tolerance. T/C speed still requires a documented component maximum. A reused system-oil source cell does not establish a separate T/C-oil reading. Engine-family mismatch blocks acceptance.
 
 The included LIMITS_AUDIT.md describes published scopes and this reference-screening application. Saved reports and protected shop/trial reference data are retained. No Firebase payload update, ISO correction, interpolation or shared cloud history is introduced. Upload all ZIP contents to the repository root; the JavaScript/CSS release tag prevents stale rule files after upload.
+
+## Alarm presentation
+
+Only statuses displayed as Out of limit or Out of monitoring limit contribute to alarm counts, alert lists, the Out of limit filter, and generated alarm comments. Review basis, missing inputs and missing references remain visible in All parameters and the complete PDF/Excel evaluation; they are not alarms. With zero limit exceedances the comment reads No out-of-limit results, without claiming that unassessed rows are accepted. Review basis never contributes to alarms. Selected monitoring exceedances do.
 
 ## KAPSALI reference installation
 

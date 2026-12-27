@@ -4,14 +4,14 @@
 
 ## Findings and active rules
 
-Accepted / Out of limit evaluates the displayed criterion. Ref. marks an approximate reference screen; its result does not verify installed alarms, matching operating conditions or manufacturer compliance. The original documented-basis result is retained in the Excel export. The shop-test screen uses the nearest recorded load point without interpolation.
+Accepted / Out of limit evaluates the displayed criterion. Ref. marks an approximate reference screen; its result does not verify installed alarms, matching operating conditions or manufacturer compliance. The original documented-basis result is retained in the Excel export. The legacy reference screen uses the nearest recorded load point without interpolation. The new selected monitoring comparisons require separately entered, verified comparable values; nearest-load raw shop points are not substituted for them.
 
 | Parameter | Audited treatment |
 | --- | --- |
 | Mean Pi versus shop test | Review basis; ±0.5 bar is a cylinder-balancing criterion. |
-| Mean Pmax versus shop test | Review basis; ±3 bar is not a verified general shop-test tolerance. |
-| Mean Pcomp versus shop test | Review basis; no blanket ±3 bar tolerance established. |
-| Mean exhaust temperature versus shop test | Review basis; the selected cylinder deviation must not be used here. |
+| Mean Pmax | Selected ±5% monitoring against corrected reference at matching Pi/mode. Missing basis: Review basis. |
+| Mean Pcomp | Selected ±5% monitoring on absolute Pcomp/Pscav ratios; comparable clean reference at matching load/mode required. |
+| Mean exhaust temperature | Selected +50°C upper monitoring deviation against corrected reference at matching load/mode; separate from cylinder ±50°C. |
 | Cylinder Pi | ±0.5 bar from cylinder mean, operating guidance. |
 | Cylinder Pmax | ±3 bar from cylinder mean, operating guidance. |
 | Cylinder Pcomp | ±3 bar from mean, training guidance; not an installed alarm. |
@@ -24,14 +24,14 @@ Accepted / Out of limit evaluates the displayed criterion. Ref. marks an approxi
 | Cooler approach / air outlet | Screen Air out minus CW in against reference approach +50%; documented diagnosis requires matching operating basis. |
 | Cooler water outlet | Evaluate CW out minus CW in; a changed inlet temperature is not itself cooler deterioration. |
 | Mean fuel index | Shop +10% reference screen. Published maintenance diagnosis requires matching Pi, index scale and fuel properties; this is not a universal ECU alarm. |
-| Scavenge pressure | Unverified fixed ±10% comparison inactive. |
+| Scavenge pressure | Selected monitoring minimum: 90% of corrected reference (−10%) at matching load/mode; no upper percentage limit. |
 | Exhaust back pressure | <350 mmWC SMCR reference screen; 300 mmWC is design margin. A part-load reading does not establish SMCR compliance. |
 | Engine speed | Approved ceiling used when documented; otherwise explicitly labelled 105% shop-test rated-speed reference. No approved torque/power-envelope verdict is inferred. |
 | System oil pressure | Family-specific normal-range screen. Manufacturer application requires MCR, oil arrangement and gauge location; installed alarms are not inferred. |
 | System oil inlet temperature | Normal 40–47°C inlet-reference screen. Installed alarm and measuring-basis verification remain separate. |
 | Cooler-water inlet | 36°C FW / 32°C SW design-reference screen. Unknown circuit remains Review basis between the two maxima. |
 | Air before filters | 45°C tropical design-reference screen, with explicit reference status. |
-| SFOC | Corrected measured/reference values, one contractual guarantee point and applicable tolerance required. The S50ME-B9.3 5/6/7% schedule is not extended automatically to other models. |
+| SFOC | Selected monitoring: corrected measured/reference ≤+5% at matching load/mode and ISO/LCV basis. Verified contractual guarantee assessments are retained separately with their applicable tolerance. |
 | T/C speed | Documented component maximum required. Supplied source maxima retained. |
 | Turbine inlet temperature | Component continuous-temperature limit required. |
 | Turbine outlet temperature | Applicable installed limit required; generic normal values are not substituted for it. |
@@ -63,3 +63,11 @@ These are normal-service guidance at MCR, not low-pressure alarm values.
 - MAN Energy Solutions, *Influence of ambient temperature conditions* (2024), p.19.
 
 The applicable vessel manuals, approved diagrams, alarm schedules and contractual documents take precedence over general books. Public copies establish published guidance; they do not prove the installed configuration. Unavailable criteria and unresolved applicability are labelled Review basis. Approximate reference screens remain explicitly labelled Ref. and retain the documented-basis result separately. No automatic ISO correction, reference interpolation or shared report storage was added.
+
+## Selected monitoring inputs and outcomes
+
+The five new numerical criteria were selected for platform monitoring; their source is Performance Tool — selected monitoring criteria, 27 December 2026. They are not represented as MAN recommendations, installed alarms, or contractual limits. A comparison source and per-parameter confirmation are required. No confirmation is inferred from old saved reference flags.
+
+Pmax compares corrected pressures only at matching Pi. Pcomp compares Kc = (Pcomp gauge + barometric)/(Pscav gauge + barometric) using the separately entered measured and clean-reference pressures; barometric inputs are bar absolute. E/G, SFOC, Pcomp and Pscav reference loads must match the declared report load. Comparable engine mode is explicitly confirmed. The existing cylinder balance checks remain independent.
+
+Within-boundary results, including exactly ±5%, +50°C and −10%, are Accepted. A selected-criterion exceedance is Out of monitoring limit; Review basis has no alarm. Raw measurements, nearest shop values and their raw differences are retained. The evaluated comparison values, relative deviation and source are exported separately to Excel. Monitoring inputs stay with each report in the existing browser-local history. No private fleet data, source values or Firebase access settings changed.

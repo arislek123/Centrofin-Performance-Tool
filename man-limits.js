@@ -1,7 +1,8 @@
-import {applyReferenceScreening} from './reference-screen.js?v=20261227-screen';
+import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261227-monitoring';
+import {applyReferenceScreening} from './reference-screen.js?v=20261227-monitoring';
 // Evaluations use the scope of the cited document, never a nearest-load value alone.
-import {sfocTolerance} from './extended-checks.js?v=20261227-screen';
-export const ruleRevision='MAN-2026-12-27-AUDIT';
+import {sfocTolerance} from './extended-checks.js?v=20261227-monitoring';
+export const ruleRevision='MONITORING-2026-12-27';
 const mc='https://www.scribd.com/document/772561447/Vol-I-Operation-50-108MCC-Edditon-4-Rev1';
 const meb='https://www.scribd.com/document/940024047/ME-B-English';
 const mec='https://www.scribd.com/document/341291115/Vol-1-50-108-ME-pdf';
@@ -37,7 +38,7 @@ export function engineMatches(report){
  const family=norm(report.profile?.family),stated=norm(report.engine),match=stated.match(/S\d{2}(?:ME[BC]?|MCC?)/);
  return !!family&&match?.[0]===family;
 }
-export function policyRules(p){return {pi:null,pmax:null,pcomp:null,egt:null,scavDeviation:null,cylPi:.5,cylPmax:3,cylPcomp:3,cylEgt:50,cylFuelIndex:3,drop:150,fuelIndex:110,riseMax:engineGroup(p)==='MC'?35:p?.family==='S50ME-B'?40:null,approachPercent:50};}
+export function policyRules(p){return {monitorPmaxPercent:5,monitorPcompPercent:5,monitorEgtRise:50,monitorSfocPercent:5,monitorScavDrop:10,pi:null,pmax:null,pcomp:null,egt:null,scavDeviation:null,cylPi:.5,cylPmax:3,cylPcomp:3,cylEgt:50,cylFuelIndex:3,drop:150,fuelIndex:110,riseMax:engineGroup(p)==='MC'?35:p?.family==='S50ME-B'?40:null,approachPercent:50};}
 export function migrateFleetRules(state,profiles){if(state.ruleRevision!==ruleRevision){for(const [id,p] of Object.entries(profiles))state.rules[id]={...(state.rules[id]||{}),...policyRules(p)};state.ruleRevision=ruleRevision;}return state;}
 export function oilGuidance(p){return {S50MCC:[2,2.3,1.6],S70MC:[2.1,2.4,1.7],S70MCC:[2.2,2.5,1.8],S50MEB:[1.8,2.4,1.6],S60MEC:[2.1,2.4,1.7]}[norm(p?.family)]||null;}
 function oilEvidence(p,sensor='PT8108'){
@@ -125,19 +126,21 @@ export function applyManLimits(rows,report,rules,referenceLoad){
  for(const x of rows)if(!x.evidence)review(x.id,manSources.vessel,'No applicable operating limit verified.');
  const scavengeSource=source('Published automation-manual reference',group==='MC'?'MAN B&W, Volume I – Operation, 50–108MC/MC-C; §701-02 ed.0009, pp.9–10/17, TE8609':p.family==='S50ME-B'?'MAN B&W, ME-B Instructions; Guidance Value Automation, 7045-0100-0007, p.8/13, TE8609':'MAN B&W, Volume I – Operation, 50–108ME; §701-02 ed.0010, pp.9–10/19, TE8609',group==='MC'?mc:p.family==='S50ME-B'?meb:mec);scavengeSource.basis+='; MAN Energy Solutions, Influence of ambient temperature conditions (2024), p.19';scavengeSource.label=scavengeSource.basis;
  applyReferenceScreening(rows,report,{oilRange:oil,scavengeReferenceSource:scavengeSource});
+ applyMonitoringLimits(rows,report);
  if(!group||!engineMatches(report))for(const x of rows)if(x.actual!==null){x.status='Review basis';x.evaluationMode='Unverified applicability';x.guidanceSummary='Engine type / limit applicability unverified.';}
 }
 export function documentedLimits(p){
  const group=engineGroup(p),oil=oilGuidance(p),rise=group==='MC'?'≤35 bar per cylinder':p.family==='S50ME-B'?'≤40 bar per cylinder':'35/40 bar published; installed revision required';
  return [
  ['Cylinder Pi','±0.5 bar from cylinder mean',cylinderEvidence(p,'pi')],['Cylinder Pmax','±3 bar from cylinder mean',cylinderEvidence(p,'pmax')],['Cylinder Pcomp','±3 bar from mean — training guidance',cylinderEvidence(p,'pcomp')],['Cylinder E/G temperature','±50°C from mean — selected monitoring tolerance',cylinderEvidence(p,'egt')],...(p.rows.fuelIndex?[['Cylinder pump index','±3 reported units from mean — selected monitoring tolerance',manSources.configured]]:[]),
- ...['pi','pmax','pcomp','egt'].map(id=>['Mean '+({pi:'Pi',pmax:'Pmax',pcomp:'Pcomp',egt:'E/G temperature'}[id])+' vs shop test','No verified tolerance — Review basis',averageSource(p,id)]),
+ ['Mean Pi vs shop test','No general comparison tolerance — Review basis',averageSource(p,'pi')],
+ ...monitoringDefinitions.map(x=>[x.label,x.rule+'; '+x.pending,monitoringEvidence]),
  ['Pressure rise',rise,group==='MC'?manSources.riseMC:p.family==='S50ME-B'?manSources.riseME:manSources.riseMEC],
  ['Scavenge receiver temperature','55°C manual / 65°C ambient-paper references; installed alarm takes precedence',manSources.scav],
  ['Air-filter pressure drop','Shop test +50% reference screen; maintenance diagnosis uses matching scavenge pressure',recordsSource(p,'filter')],['Air-cooler pressure drop','Shop test +50% reference screen; diagnosis uses matching scavenge pressure',recordsSource(p,'cooler')],['Air-cooler approach','Reference approach +50% screen; diagnosis uses matching scavenge pressure',recordsSource(p,'cooler')],['CW outlet / water-temperature rise','Reference water rise ±50% screen; diagnosis uses matching scavenge pressure',recordsSource(p,'cooler')],['Air-cooler outlet','Evaluate Air out − CW in against clean approach',recordsSource(p,'cooler')],
- ['Fuel index','Shop test +10% reference screen; maintenance diagnosis uses matching Pi and fuel basis',recordsSource(p,'fuel')],['Scavenge pressure','No verified fixed percentage tolerance',averageSource(p,'scavPressure')],['Exhaust back pressure','<350 mmWC static after T/C at SMCR; 300 is design margin',manSources.backPressure],['Engine speed','105% confirmed SMCR; approved speed limit required',manSources.speed],
+ ['Fuel index','Shop test +10% reference screen; maintenance diagnosis uses matching Pi and fuel basis',recordsSource(p,'fuel')],['Exhaust back pressure','<350 mmWC static after T/C at SMCR; 300 is design margin',manSources.backPressure],['Engine speed','105% confirmed SMCR; approved speed limit required',manSources.speed],
  ['System oil inlet pressure',oil?`Normal ${oil[0].toFixed(1)}–${oil[1].toFixed(1)} bar at MCR; confirmed oil arrangement and point 1.8 m above crankshaft; not an installed alarm`:'Installed pressure range required',oilEvidence(p)],['System oil inlet temperature','40–47°C normal inlet range; measurement / operating basis required',p.family==='S50ME-B'?manSources.oilTemp:oilEvidence(p,'TE8112')],
- ['Cooler-water inlet','36°C FW / 32°C SW — design-reference screen',manSources.water],['Air before filters','45°C tropical design-reference screen',manSources.ambient],['SFOC',p.family==='S50ME-B'?'5/6/7% only at one verified corrected contractual guarantee point':'Documented engine-specific contractual tolerance required',manSources.sfoc],
+ ['Cooler-water inlet','36°C FW / 32°C SW — design-reference screen',manSources.water],['Air before filters','45°C tropical design-reference screen',manSources.ambient],['SFOC contractual guarantee',p.family==='S50ME-B'?'5/6/7% only at one verified corrected contractual guarantee point':'Documented engine-specific contractual tolerance required',manSources.sfoc],
  ['T/C speed','Installed continuous maximum; no universal rpm limit',manSources.vessel],['Turbine inlet temperature','Installed T/C continuous temperature limit required',manSources.vessel],['Turbine outlet temperature','Installed T/C continuous temperature limit required',manSources.vessel],['Compressor outlet temperature','Operating-point dependent; no fixed limit verified',manSources.vessel],['Exhaust receiver pressure','Load-dependent; no applicable installed limit verified',manSources.vessel],['T/C oil pressure','Oil arrangement and independent inlet measurement required',manSources.vessel],['Barometric pressure','Ambient reference input; no engine acceptance tolerance',averageSource(p,'barometric')]
  ];
 }

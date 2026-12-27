@@ -1,4 +1,4 @@
-import {icon} from './ui-icons.js?v=20261227-screen';
+import {icon} from './ui-icons.js?v=20261227-monitoring';
 
 export const fleetSections = Object.freeze({bulk:'Bulk Carriers',tankers:'Tankers'});
 
