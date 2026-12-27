@@ -1,4 +1,4 @@
-import {chartMetadata} from './chart-data.js?v=20261227-monitoring';
+import {chartMetadata} from './chart-data.js?v=20261227-shop-monitoring';
 export let leadVesselReference=null;
 export function installLeadReference(data){
  if(!data||!Array.isArray(data.points)||data.points.length<2)throw Error('Trial reference data is unavailable.');

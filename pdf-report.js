@@ -1,7 +1,7 @@
-import {screeningExplanation} from './reference-screen.js?v=20261227-monitoring';
-import {statusInfo,isAlarm,reviewExplanation} from './status-view.js?v=20261227-monitoring';
-import {drawVectorChart} from './pdf-vectors.js?v=20261227-monitoring';
-import {shortComment} from './comment-text.js?v=20261227-monitoring';
+import {screeningExplanation} from './reference-screen.js?v=20261227-shop-monitoring';
+import {statusInfo,isAlarm,reviewExplanation} from './status-view.js?v=20261227-shop-monitoring';
+import {drawVectorChart} from './pdf-vectors.js?v=20261227-shop-monitoring';
+import {shortComment} from './comment-text.js?v=20261227-shop-monitoring';
 const ink=[27,52,64],muted=[112,132,143],green=[10,140,118],red=[183,74,70];
 const clean=s=>String(s??'').replace(/−/g,'-').replace(/[–—]/g,'-').replace(/Δ/g,'Delta ').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/•/g,'-').replace(/\u200b/g,'');
 const fmt=(n,d=1)=>n===null||n===undefined?'-':Number(n).toFixed(d);
@@ -13,7 +13,7 @@ export async function rasterizeChart(svg){
 }
 export async function buildPDF({jsPDF,report,assessment,reportDate,fileName,comment,charts,comparison=null,comparisonCharts=[],renderImage=null,progress=()=>{}}){
  const doc=new jsPDF({unit:'mm',format:'a4',compress:true}),M=16,W=178;let y=46;
- const fonts=await import('./font-data.js?v=20261227-monitoring');doc.addFileToVFS('Trust-Normal.ttf',fonts.normal);doc.addFont('Trust-Normal.ttf','TrustFont','normal');doc.addFileToVFS('Trust-Bold.ttf',fonts.bold);doc.addFont('Trust-Bold.ttf','TrustFont','bold');
+ const fonts=await import('./font-data.js?v=20261227-shop-monitoring');doc.addFileToVFS('Trust-Normal.ttf',fonts.normal);doc.addFont('Trust-Normal.ttf','TrustFont','normal');doc.addFileToVFS('Trust-Bold.ttf',fonts.bold);doc.addFont('Trust-Bold.ttf','TrustFont','bold');
  doc.setProperties({title:`${report.vessel} Main Engine Performance - ${reportDate}`,subject:'ENG-004 performance evaluation',author:'Technical Department',creator:'Centrofin Performance Tool'});
  function header(section){doc.setFillColor(...ink);doc.rect(0,0,210,27,'F');doc.setTextColor(255,255,255);doc.setFont('TrustFont','bold');doc.setFontSize(13);doc.text('CENTROFIN',M,13);doc.setFont('TrustFont','normal');doc.setFontSize(8);doc.text(clean('PERFORMANCE TOOL  |  '+report.vessel),M,20);doc.text(clean(reportDate),194,13,{align:'right'});doc.setTextColor(...ink);doc.setFont('TrustFont','bold');doc.setFontSize(15);doc.text(clean(section),M,39);y=48;}
  function page(section){doc.addPage();header(section)}
@@ -30,7 +30,6 @@ export async function buildPDF({jsPDF,report,assessment,reportDate,fileName,comm
  if([...assessment.rows,...assessment.cylinderRows].some(x=>statusInfo(x.status).tone==='review'))text(reviewExplanation,8.5,muted);section('Technical comment');text(comment,8.8);
  if(report.warnings.length){const needed=14+report.warnings.reduce((n,w)=>n+doc.splitTextToSize(clean(w),W).length*4+3,0);if(y+needed>272)page('Source integrity and verification');else section('Source integrity checks');report.warnings.forEach(w=>text('- '+w,8,muted));}
  const cylinderSources=[...new Map(assessment.cylinderRows.filter(x=>x.evidence).map(x=>[x.id,{label:'Cylinder '+x.id.toUpperCase(),status:x.evidence.kind,evidence:x.evidence}])).values()];const referencedRows=[...assessment.rows.filter(x=>x.evidence),...cylinderSources];if(referencedRows.length){section('Rule sources and verification');table(['Parameter','Source'],referencedRows.map(x=>[x.label,x.evidence.label]),[51,127]);}
- if(report.context?.monitoring?.evidence)text('Monitoring comparison source: '+report.context.monitoring.evidence,8,muted);
  if(report.context?.evidence)text('Verification evidence: '+report.context.evidence,8,muted);page('Main engine parameters');table(['Parameter / unit','Measured','Shop test','Difference','Rule / status'],assessment.rows.map(x=>[`${x.label} (${x.unit})`,fmt(x.actual,report.profile.displayDecimals?.[x.id]??1),fmt(x.reference,report.profile.displayDecimals?.[x.id]??1),fmt(x.delta,report.profile.displayDecimals?.[x.id]??1),`${shortComment(x)}\n${statusInfo(x.status).label}`]),[47,21,21,22,67]);
  page('Cylinder balance');table(['Cyl.','Parameter','Measured','Mean','Delta / limit','Status'],assessment.cylinderRows.map(x=>[x.cylinder,x.id.toUpperCase(),fmt(x.actual),fmt(x.average),`${fmt(x.delta)} / ${x.limit===null?'reference only':'+/-'+x.limit}`,statusInfo(x.status).label]),[12,27,26,26,40,47]);text('Cylinder means are recalculated from all '+report.profile.columns.length+' readings. Missing input prevents a valid mean and does not count as a pass.',8,muted);
  if(comparison){page('Selected report comparison');text(`A: ${comparison.firstDate}, ${fmt(comparison.first.load,2)}% load | B: ${comparison.secondDate}, ${fmt(comparison.second.load,2)}% load. Difference: B minus A.`,9);text('This is a measured-value comparison. Different load, ambient conditions or operating mode can explain differences; the table is not a corrected performance verdict.',8.5,muted);table(['Parameter / unit','Report A','Report B','B - A'],comparison.rows.map(x=>[`${x.label} (${x.unit})`,fmt(x.first),fmt(x.second),fmt(x.delta)]),[85,31,31,31]);}

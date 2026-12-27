@@ -1,8 +1,8 @@
-import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261227-monitoring';
-import {applyReferenceScreening} from './reference-screen.js?v=20261227-monitoring';
+import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261227-shop-monitoring';
+import {applyReferenceScreening} from './reference-screen.js?v=20261227-shop-monitoring';
 // Evaluations use the scope of the cited document, never a nearest-load value alone.
-import {sfocTolerance} from './extended-checks.js?v=20261227-monitoring';
-export const ruleRevision='MONITORING-2026-12-27';
+import {sfocTolerance} from './extended-checks.js?v=20261227-shop-monitoring';
+export const ruleRevision='SHOP-MONITORING-2026-12-27';
 const mc='https://www.scribd.com/document/772561447/Vol-I-Operation-50-108MCC-Edditon-4-Rev1';
 const meb='https://www.scribd.com/document/940024047/ME-B-English';
 const mec='https://www.scribd.com/document/341291115/Vol-1-50-108-ME-pdf';
@@ -64,7 +64,8 @@ export function applyManLimits(rows,report,rules,referenceLoad){
  const verified=key=>c[key]===true&&hasEvidence;
  const set=(id,evidence,status,limit,note='')=>{const x=get(id);if(x)Object.assign(x,{evidence,ruleBasis:evidence.kind,status:x.actual===null?'Missing input':status,limit,guidanceSummary:limit+(note?'; '+note:''),note});};
  const review=(id,evidence,limit,note='')=>set(id,evidence,'Review basis',limit,note);
- for(const id of ['pi','pmax','pcomp','egt'])review(id,averageSource(p,id),'No verified tolerance vs shop test.');
+ review('pi',averageSource(p,'pi'),'No limit defined.');
+ for(const id of ['pmax','pcomp','egt'])review(id,averageSource(p,id),'No verified tolerance vs shop test.');
  review('scavPressure',averageSource(p,'scavPressure'),'No verified tolerance vs shop test.');
  const rises=(report.cylinders.pmax||[]).map((x,i)=>num(x)===null||num(report.cylinders.pcomp?.[i])===null?null:x-report.cylinders.pcomp[i]);
  const riseLimit=num(c.riseLimit)>0&&verified('riseLimitVerified')?Number(c.riseLimit):rules.riseMax;
@@ -126,15 +127,15 @@ export function applyManLimits(rows,report,rules,referenceLoad){
  for(const x of rows)if(!x.evidence)review(x.id,manSources.vessel,'No applicable operating limit verified.');
  const scavengeSource=source('Published automation-manual reference',group==='MC'?'MAN B&W, Volume I – Operation, 50–108MC/MC-C; §701-02 ed.0009, pp.9–10/17, TE8609':p.family==='S50ME-B'?'MAN B&W, ME-B Instructions; Guidance Value Automation, 7045-0100-0007, p.8/13, TE8609':'MAN B&W, Volume I – Operation, 50–108ME; §701-02 ed.0010, pp.9–10/19, TE8609',group==='MC'?mc:p.family==='S50ME-B'?meb:mec);scavengeSource.basis+='; MAN Energy Solutions, Influence of ambient temperature conditions (2024), p.19';scavengeSource.label=scavengeSource.basis;
  applyReferenceScreening(rows,report,{oilRange:oil,scavengeReferenceSource:scavengeSource});
- applyMonitoringLimits(rows,report);
+ applyMonitoringLimits(rows,report,referenceLoad);
  if(!group||!engineMatches(report))for(const x of rows)if(x.actual!==null){x.status='Review basis';x.evaluationMode='Unverified applicability';x.guidanceSummary='Engine type / limit applicability unverified.';}
 }
 export function documentedLimits(p){
  const group=engineGroup(p),oil=oilGuidance(p),rise=group==='MC'?'≤35 bar per cylinder':p.family==='S50ME-B'?'≤40 bar per cylinder':'35/40 bar published; installed revision required';
  return [
  ['Cylinder Pi','±0.5 bar from cylinder mean',cylinderEvidence(p,'pi')],['Cylinder Pmax','±3 bar from cylinder mean',cylinderEvidence(p,'pmax')],['Cylinder Pcomp','±3 bar from mean — training guidance',cylinderEvidence(p,'pcomp')],['Cylinder E/G temperature','±50°C from mean — selected monitoring tolerance',cylinderEvidence(p,'egt')],...(p.rows.fuelIndex?[['Cylinder pump index','±3 reported units from mean — selected monitoring tolerance',manSources.configured]]:[]),
- ['Mean Pi vs shop test','No general comparison tolerance — Review basis',averageSource(p,'pi')],
- ...monitoringDefinitions.map(x=>[x.label,x.rule+'; '+x.pending,monitoringEvidence]),
+ ['Mean Pi vs shop test','No limit defined.',averageSource(p,'pi')],
+ ...monitoringDefinitions.map(x=>[x.label,x.rule,monitoringEvidence]),
  ['Pressure rise',rise,group==='MC'?manSources.riseMC:p.family==='S50ME-B'?manSources.riseME:manSources.riseMEC],
  ['Scavenge receiver temperature','55°C manual / 65°C ambient-paper references; installed alarm takes precedence',manSources.scav],
  ['Air-filter pressure drop','Shop test +50% reference screen; maintenance diagnosis uses matching scavenge pressure',recordsSource(p,'filter')],['Air-cooler pressure drop','Shop test +50% reference screen; diagnosis uses matching scavenge pressure',recordsSource(p,'cooler')],['Air-cooler approach','Reference approach +50% screen; diagnosis uses matching scavenge pressure',recordsSource(p,'cooler')],['CW outlet / water-temperature rise','Reference water rise ±50% screen; diagnosis uses matching scavenge pressure',recordsSource(p,'cooler')],['Air-cooler outlet','Evaluate Air out − CW in against clean approach',recordsSource(p,'cooler')],

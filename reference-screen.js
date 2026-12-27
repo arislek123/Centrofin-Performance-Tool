@@ -1,6 +1,6 @@
 // A screening result is distinct from verification of installed maker limits.
 const number=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
-export const screeningExplanation='Reference screening / selected monitoring: status applies to the displayed criterion. Monitoring comparisons require confirmed values; installed limits take precedence.';
+export const screeningExplanation='Shop-test monitoring · nearest recorded load point.';
 export function applyReferenceScreening(rows,report,{oilRange,scavengeReferenceSource}){
  const p=report.profile,c=report.context||{},get=id=>rows.find(x=>x.id===id),fmt=(x,d=1)=>Number(x).toFixed(d);
  function screen(id,limit,inRange,application,evidence){

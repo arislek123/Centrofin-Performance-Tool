@@ -4,14 +4,14 @@
 
 ## Findings and active rules
 
-Accepted / Out of limit evaluates the displayed criterion. Ref. marks an approximate reference screen; its result does not verify installed alarms, matching operating conditions or manufacturer compliance. The original documented-basis result is retained in the Excel export. The legacy reference screen uses the nearest recorded load point without interpolation. The new selected monitoring comparisons require separately entered, verified comparable values; nearest-load raw shop points are not substituted for them.
+Accepted / Out of limit evaluates the displayed criterion. Ref. marks an approximate reference screen; its result does not verify installed alarms, matching operating conditions or manufacturer compliance. The original documented-basis result is retained in the Excel export. The legacy reference screen uses the nearest recorded load point without interpolation. The selected shop-test monitoring compares raw measurements directly with the displayed nearest-load shop values, without manual confirmation.
 
 | Parameter | Audited treatment |
 | --- | --- |
-| Mean Pi versus shop test | Review basis; ±0.5 bar is a cylinder-balancing criterion. |
-| Mean Pmax | Selected ±5% monitoring against corrected reference at matching Pi/mode. Missing basis: Review basis. |
-| Mean Pcomp | Selected ±5% monitoring on absolute Pcomp/Pscav ratios; comparable clean reference at matching load/mode required. |
-| Mean exhaust temperature | Selected +50°C upper monitoring deviation against corrected reference at matching load/mode; separate from cylinder ±50°C. |
+| Mean Pi versus shop test | No limit defined. Cylinder Pi balancing remains independent. |
+| Mean Pmax | Selected ±5% directly against the displayed shop-test pressure. |
+| Mean Pcomp | Selected ±5% directly against displayed shop-test Pcomp, replacing the earlier absolute-pressure-ratio comparison. |
+| Mean exhaust temperature | Selected +50°C upper deviation against the displayed shop-test value; separate from cylinder ±50°C. |
 | Cylinder Pi | ±0.5 bar from cylinder mean, operating guidance. |
 | Cylinder Pmax | ±3 bar from cylinder mean, operating guidance. |
 | Cylinder Pcomp | ±3 bar from mean, training guidance; not an installed alarm. |
@@ -24,14 +24,14 @@ Accepted / Out of limit evaluates the displayed criterion. Ref. marks an approxi
 | Cooler approach / air outlet | Screen Air out minus CW in against reference approach +50%; documented diagnosis requires matching operating basis. |
 | Cooler water outlet | Evaluate CW out minus CW in; a changed inlet temperature is not itself cooler deterioration. |
 | Mean fuel index | Shop +10% reference screen. Published maintenance diagnosis requires matching Pi, index scale and fuel properties; this is not a universal ECU alarm. |
-| Scavenge pressure | Selected monitoring minimum: 90% of corrected reference (−10%) at matching load/mode; no upper percentage limit. |
+| Scavenge pressure | Selected monitoring minimum: 90% of displayed shop-test pressure (−10%); no upper percentage limit. |
 | Exhaust back pressure | <350 mmWC SMCR reference screen; 300 mmWC is design margin. A part-load reading does not establish SMCR compliance. |
 | Engine speed | Approved ceiling used when documented; otherwise explicitly labelled 105% shop-test rated-speed reference. No approved torque/power-envelope verdict is inferred. |
 | System oil pressure | Family-specific normal-range screen. Manufacturer application requires MCR, oil arrangement and gauge location; installed alarms are not inferred. |
 | System oil inlet temperature | Normal 40–47°C inlet-reference screen. Installed alarm and measuring-basis verification remain separate. |
 | Cooler-water inlet | 36°C FW / 32°C SW design-reference screen. Unknown circuit remains Review basis between the two maxima. |
 | Air before filters | 45°C tropical design-reference screen, with explicit reference status. |
-| SFOC | Selected monitoring: corrected measured/reference ≤+5% at matching load/mode and ISO/LCV basis. Verified contractual guarantee assessments are retained separately with their applicable tolerance. |
+| SFOC | Selected monitoring: reported SFOC ≤shop test +5%. Corrected contractual guarantee assessments are retained separately. |
 | T/C speed | Documented component maximum required. Supplied source maxima retained. |
 | Turbine inlet temperature | Component continuous-temperature limit required. |
 | Turbine outlet temperature | Applicable installed limit required; generic normal values are not substituted for it. |
@@ -64,10 +64,8 @@ These are normal-service guidance at MCR, not low-pressure alarm values.
 
 The applicable vessel manuals, approved diagrams, alarm schedules and contractual documents take precedence over general books. Public copies establish published guidance; they do not prove the installed configuration. Unavailable criteria and unresolved applicability are labelled Review basis. Approximate reference screens remain explicitly labelled Ref. and retain the documented-basis result separately. No automatic ISO correction, reference interpolation or shared report storage was added.
 
-## Selected monitoring inputs and outcomes
+## Selected shop-test monitoring
 
-The five new numerical criteria were selected for platform monitoring; their source is Performance Tool — selected monitoring criteria, 27 December 2026. They are not represented as MAN recommendations, installed alarms, or contractual limits. A comparison source and per-parameter confirmation are required. No confirmation is inferred from old saved reference flags.
+The five direct numerical criteria are user-selected platform monitoring settings. They are not represented as general MAN recommendations, installed safety alarms or contractual tolerances. The nearest recorded shop-test load and as-reported measurements are used without interpolation or ISO correction. Pmax does not require matching Pi; Pcomp uses direct pressure deviation instead of the earlier absolute-pressure ratio. No manual monitoring form or confirmation is required. Previously saved manual monitoring inputs do not affect these results.
 
-Pmax compares corrected pressures only at matching Pi. Pcomp compares Kc = (Pcomp gauge + barometric)/(Pscav gauge + barometric) using the separately entered measured and clean-reference pressures; barometric inputs are bar absolute. E/G, SFOC, Pcomp and Pscav reference loads must match the declared report load. Comparable engine mode is explicitly confirmed. The existing cylinder balance checks remain independent.
-
-Within-boundary results, including exactly ±5%, +50°C and −10%, are Accepted. A selected-criterion exceedance is Out of monitoring limit; Review basis has no alarm. Raw measurements, nearest shop values and their raw differences are retained. The evaluated comparison values, relative deviation and source are exported separately to Excel. Monitoring inputs stay with each report in the existing browser-local history. No private fleet data, source values or Firebase access settings changed.
+Pmax/Pcomp ±5%, E/G +50°C, SFOC +5% and Pscav −10% boundaries are inclusive. An assessed pass is Accepted; an exceedance is Out of monitoring limit. Missing or invalid inputs are not accepted and do not trigger alarms. Raw measured/shop values and differences remain unchanged. The main table and PDF comments show only short rules; Basis and Excel preserve comparison scope and provenance. Average Pi says No limit defined; its cylinder-balancing check is unchanged. No private fleet data, source values or Firebase settings changed.
