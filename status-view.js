@@ -1,11 +1,12 @@
-export const reviewExplanation='Review: a required measurement, reference value or usable limit is missing.';
+export const reviewExplanation='Review basis: the applicable limit or comparison conditions are unverified. Review: a required reading or reference is missing.';
 export function statusInfo(status){
  if(status==='Accepted'||/^Within\b/.test(status||''))return {label:'Accepted',tone:'accepted'};
  if(['Out of limit','Warning','Critical'].includes(status))return {label:'Out of limit',tone:'bad'};
+ if(['Review basis','Review rule','Reference only'].includes(status))return {label:'Review basis',tone:'review'};
  return {label:'Review',tone:'review'};
 }
 export function conciseRule(text){
- return String(text||'').replace(/;\s*(?:comparison basis|clean baseline|measuring point\s*\/\s*load|point|diagram|circuit) pending\.?/gi,'.').replace(/;\s*[^;.]*not confirmed\.?/gi,'.').replace(/\.\.+/g,'.').trim();
+ return String(text||'').replace(/\.\.+/g,'.').trim();
 }
 // SheetJS provides the existing workbook; native conditional formatting adds
 // the same three status colours without changing values, formulas or charts.
@@ -18,7 +19,7 @@ export function colorStatusWorkbook(bytes,workbook,XLSX){
  let dxfs=styleRoot.getElementsByTagNameNS(ns,'dxfs')[0];
  if(!dxfs){dxfs=styles.createElementNS(ns,'dxfs');const next=[...styleRoot.children].find(n=>['tableStyles','colors','extLst'].includes(n.localName));styleRoot.insertBefore(dxfs,next||null);}
  const offset=dxfs.children.length;
- const themes=[['Accepted','FF0A8C76','FFEEF6F3'],['Out of limit','FFB2524E','FFFBEEEE'],['Review','FF986E33','FFFBF5E9']];
+ const themes=[['Accepted','FF0A8C76','FFEEF6F3'],['Out of limit','FFB2524E','FFFBEEEE'],['Review','FF986E33','FFFBF5E9'],['Review basis','FF986E33','FFFBF5E9']];
  for(const [,foreground,background] of themes){const dxf=styles.createElementNS(ns,'dxf'),font=styles.createElementNS(ns,'font'),color=styles.createElementNS(ns,'color'),fill=styles.createElementNS(ns,'fill'),pattern=styles.createElementNS(ns,'patternFill'),fg=styles.createElementNS(ns,'fgColor'),bg=styles.createElementNS(ns,'bgColor');color.setAttribute('rgb',foreground);font.appendChild(color);dxf.appendChild(font);pattern.setAttribute('patternType','solid');fg.setAttribute('rgb',background);bg.setAttribute('indexed','64');pattern.append(fg,bg);fill.appendChild(pattern);dxf.appendChild(fill);dxfs.appendChild(dxf);}
  dxfs.setAttribute('count',String(dxfs.children.length));write('xl/styles.xml',serialize(styles));
  for(const [index,name] of workbook.SheetNames.entries()){

@@ -1,6 +1,6 @@
-import {statusInfo,reviewExplanation} from './status-view.js?v=20261227-reference';
-import {drawVectorChart} from './pdf-vectors.js?v=20261227-reference';
-import {shortComment} from './comment-text.js?v=20261227-reference';
+import {statusInfo,reviewExplanation} from './status-view.js?v=20261227-audit';
+import {drawVectorChart} from './pdf-vectors.js?v=20261227-audit';
+import {shortComment} from './comment-text.js?v=20261227-audit';
 const ink=[27,52,64],muted=[112,132,143],green=[10,140,118],red=[183,74,70];
 const clean=s=>String(s??'').replace(/−/g,'-').replace(/[–—]/g,'-').replace(/Δ/g,'Delta ').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/•/g,'-').replace(/\u200b/g,'');
 const fmt=(n,d=1)=>n===null||n===undefined?'-':Number(n).toFixed(d);
@@ -12,21 +12,21 @@ export async function rasterizeChart(svg){
 }
 export async function buildPDF({jsPDF,report,assessment,reportDate,fileName,comment,charts,comparison=null,comparisonCharts=[],renderImage=null,progress=()=>{}}){
  const doc=new jsPDF({unit:'mm',format:'a4',compress:true}),M=16,W=178;let y=46;
- const fonts=await import('./font-data.js?v=20261227-reference');doc.addFileToVFS('Trust-Normal.ttf',fonts.normal);doc.addFont('Trust-Normal.ttf','TrustFont','normal');doc.addFileToVFS('Trust-Bold.ttf',fonts.bold);doc.addFont('Trust-Bold.ttf','TrustFont','bold');
+ const fonts=await import('./font-data.js?v=20261227-audit');doc.addFileToVFS('Trust-Normal.ttf',fonts.normal);doc.addFont('Trust-Normal.ttf','TrustFont','normal');doc.addFileToVFS('Trust-Bold.ttf',fonts.bold);doc.addFont('Trust-Bold.ttf','TrustFont','bold');
  doc.setProperties({title:`${report.vessel} Main Engine Performance - ${reportDate}`,subject:'ENG-004 performance evaluation',author:'Technical Department',creator:'Centrofin Performance Tool'});
  function header(section){doc.setFillColor(...ink);doc.rect(0,0,210,27,'F');doc.setTextColor(255,255,255);doc.setFont('TrustFont','bold');doc.setFontSize(13);doc.text('CENTROFIN',M,13);doc.setFont('TrustFont','normal');doc.setFontSize(8);doc.text(clean('PERFORMANCE TOOL  |  '+report.vessel),M,20);doc.text(clean(reportDate),194,13,{align:'right'});doc.setTextColor(...ink);doc.setFont('TrustFont','bold');doc.setFontSize(15);doc.text(clean(section),M,39);y=48;}
  function page(section){doc.addPage();header(section)}
  function section(title){if(y>254)page('Report notes - continued');doc.setFont('TrustFont','bold');doc.setFontSize(11);doc.setTextColor(...ink);doc.text(clean(title),M,y+3);y+=11;}
  function text(txt,size=9,color=ink,width=W){doc.setFont('TrustFont','normal');doc.setFontSize(size);doc.setTextColor(...color);const lines=doc.splitTextToSize(clean(txt),width);for(const line of lines){if(y>274)page('Report notes - continued');doc.setFont('TrustFont','normal');doc.setFontSize(size);doc.setTextColor(...color);doc.text(line,M,y);y+=size*.3528*1.4;}y+=3;}
  function table(headers,data,widths){const xs=[M];widths.forEach(w=>xs.push(xs.at(-1)+w));function heading(){doc.setFillColor(237,244,245);doc.rect(M,y,W,9,'F');doc.setFont('TrustFont','bold');doc.setFontSize(7.3);doc.setTextColor(...muted);headers.forEach((h,i)=>doc.text(clean(h),xs[i]+2,y+5.8));y+=9;}
-  heading();for(const row of data){doc.setFont('TrustFont','normal');doc.setFontSize(7.3);const lines=row.map((v,i)=>doc.splitTextToSize(clean(v),widths[i]-4));const height=Math.max(8,...lines.map(l=>l.length*3.6+4));if(y+height>276){page('Evaluation - continued');heading();}doc.setFont('TrustFont','normal');doc.setFontSize(7.3);doc.setDrawColor(229,235,237);doc.line(M,y+height,M+W,y+height);lines.forEach((l,i)=>{l.forEach((line,j)=>{doc.setTextColor(...(line==='Accepted'?green:line==='Out of limit'?red:line==='Review'?[152,110,51]:ink));doc.text(line,xs[i]+2,y+4.8+j*3.6)})});y+=height;}y+=7;
+  heading();for(const row of data){doc.setFont('TrustFont','normal');doc.setFontSize(7.3);const lines=row.map((v,i)=>doc.splitTextToSize(clean(v),widths[i]-4));const height=Math.max(8,...lines.map(l=>l.length*3.6+4));if(y+height>276){page('Evaluation - continued');heading();}doc.setFont('TrustFont','normal');doc.setFontSize(7.3);doc.setDrawColor(229,235,237);doc.line(M,y+height,M+W,y+height);lines.forEach((l,i)=>{l.forEach((line,j)=>{doc.setTextColor(...(line==='Accepted'?green:line==='Out of limit'?red:['Review','Review basis'].includes(line)?[152,110,51]:ink));doc.text(line,xs[i]+2,y+4.8+j*3.6)})});y+=height;}y+=7;
  }
  header('Engine evaluation summary');text(`${report.vessel} | ${report.engine} | Report date: ${reportDate} | Source: ${fileName}`,9,muted);
  const flags=assessment.rows.filter(x=>['Out of limit','Warning','Critical'].includes(x.status)).length,cylFlags=assessment.cylinderRows.filter(x=>['Out of limit','Warning','Critical'].includes(x.status)).length;
  table(['Engine load','Engine speed','SFOC','Findings'],[[fmt(report.load,2)+'%',fmt(report.values.rpm)+' rpm',fmt(report.values.sfoc,report.profile.displayDecimals?.sfoc??1)+' g/kWh',`${flags} engine / ${cylFlags} cylinder`]], [44,44,45,45]);
  text(`Report load: ${fmt(report.load,2)}% | Shop-test reference: ${assessment.refLoad}% | Nearest load point; no interpolation.`,9);
  text('SFOC as reported; no correction applied. Evaluation rules and reference-only parameters are listed below.',8.5,muted);
- if([...assessment.rows,...assessment.cylinderRows].some(x=>statusInfo(x.status).label==='Review'))text(reviewExplanation,8.5,muted);section('Technical comment');text(comment,8.8);
+ if([...assessment.rows,...assessment.cylinderRows].some(x=>statusInfo(x.status).tone==='review'))text(reviewExplanation,8.5,muted);section('Technical comment');text(comment,8.8);
  if(report.warnings.length){const needed=14+report.warnings.reduce((n,w)=>n+doc.splitTextToSize(clean(w),W).length*4+3,0);if(y+needed>272)page('Source integrity and verification');else section('Source integrity checks');report.warnings.forEach(w=>text('- '+w,8,muted));}
  const cylinderSources=[...new Map(assessment.cylinderRows.filter(x=>x.evidence).map(x=>[x.id,{label:'Cylinder '+x.id.toUpperCase(),status:x.evidence.kind,evidence:x.evidence}])).values()];const referencedRows=[...assessment.rows.filter(x=>x.evidence),...cylinderSources];if(referencedRows.length){section('Rule sources and verification');table(['Parameter','Source'],referencedRows.map(x=>[x.label,x.evidence.label]),[51,127]);}
  if(report.context?.evidence)text('Verification evidence: '+report.context.evidence,8,muted);page('Main engine parameters');table(['Parameter / unit','Measured','Shop test','Difference','Rule / status'],assessment.rows.map(x=>[`${x.label} (${x.unit})`,fmt(x.actual,report.profile.displayDecimals?.[x.id]??1),fmt(x.reference,report.profile.displayDecimals?.[x.id]??1),fmt(x.delta,report.profile.displayDecimals?.[x.id]??1),`${shortComment(x)}\n${statusInfo(x.status).label}`]),[47,21,21,22,67]);

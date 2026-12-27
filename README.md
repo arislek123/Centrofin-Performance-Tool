@@ -2,21 +2,23 @@
 
 Static website for GitHub Pages. Extract the website ZIP and upload all included files directly to the repository root, including .nojekyll. Enable Pages from main / root. No build or application subfolders are required. Local JavaScript and CSS URLs include a release version so updated code is loaded after upload.
 
-## Status indicators
+## Evaluation audit · 27 December 2026
 
-All evaluated parameters and cylinder values use Accepted (green), Out of limit (red) or Review (amber). Review covers missing inputs, missing references and missing usable limits. It never counts as acceptance. Numerical tolerances are shown explicitly. As-reported shop-test checks are evaluated directly against the nearest recorded point.
+Every configured parameter has been reviewed for numerical value, engine-family applicability, comparison basis and source scope. See LIMITS_AUDIT.md. Sources in the Engine limits Basis column are plain bibliographic references, with book title, section and page, without hyperlinks.
 
-The same labels appear in comparison tables, PDF reports and Excel evaluations. PDF status text is coloured; Excel status columns use native conditional formatting. One shared review note replaces repeated comparison-basis messages in individual rows.
+Accepted (green) and Out of limit (red) apply only to an evaluated rule with its required basis. Review basis (amber) means the applicable limit or comparison conditions are unverified. Missing readings or references show Review. Labels, rules and colours match the page, PDF and Excel exports.
 
-## Engine limits update · 27 December 2026
+Average Pi/Pmax/Pcomp/EGT no longer use the cylinder-balancing tolerances against the nearest shop-test point. Their readings and raw differences remain visible with Review basis. The unverified ±10% scavenge-pressure comparison is also inactive. Nearest-load values are displayed without interpolation and cannot by themselves establish equal operating conditions.
 
-All 13 configured vessels use engine-family guidance. Cylinder tolerances are Pi ±0.5 bar, Pmax ±3 bar, Pcomp ±3 bar (training guidance), exhaust temperature ±50°C and pump index ±3 in the reported units where cylinder data exists. Pump-index tolerance and ME exhaust tolerance are configured references.
+Cylinder monitoring retains Pi ±0.5 bar, Pmax ±3 bar, Pcomp ±3 bar (training guidance), and the user-selected E/G ±50°C and pump index ±3 in reported units. These checks do not certify installed alarm settings. Engine-family mismatch prevents acceptance in both main and cylinder tables.
 
-Pressure rise uses a maximum of 35 bar for the configured MC/MC-C families and 40 bar for the configured ME families; no blanket 20 bar minimum is applied. Model-specific system-oil inlet ranges are displayed for MC engines as references; the installed measuring point and alarm settings govern operational decisions. Published scavenge receiver alarm guidance is 65°C; entered vessel alarm settings take precedence.
+Filter/cooler pressure-drop and thermal-difference guidance require matching scavenge pressure and a documented clean basis. Fuel-index guidance requires matching Pi and a documented index/fuel basis. Back pressure requires the SMCR measuring basis; the 300 mmWC design recommendation is not an operating alarm. RPM requires confirmed SMCR and the approved speed ceiling; shop-test MCR is not silently treated as SMCR. Design temperatures 32/36/45°C carry no automatic operating verdict.
 
-Filter/cooler pressure drop is compared directly with 150% of the nearest shop-test reference. Pump index is compared with 110%. Cooler approach and water-rise limits use an entered clean baseline or the shop-test temperature differences. Manual comparison-confirmation checkboxes are not required for this reference screening. Nearest-load shop values remain visible without interpolation. Design temperatures are labelled as design references. SFOC still requires verified corrected values, contractual load point and model applicability. No automatic ISO correction is introduced.
+Published scavenge alarm descriptions differ between automation manuals and the 2024 ambient paper. The tool requires the installed alarm setting. MC/MC-C pressure-rise guidance is 35 bar; ME-B guidance is 40 bar. ME-C references contain revision-dependent 35/40 bar values and require the applicable installed limit. Pressure rise checks each cylinder, including the highest value. Oil normal ranges require the documented oil arrangement, measuring point and operating basis. Normal ranges are not alarm/shutdown settings.
 
-Sources and their scope are included in Rules & sources, PDF reports and Excel exports. Existing saved limits migrate to the current guidance; imported reports and report verification are retained. The public update uses the existing protected reference data: no new Firebase reference payload is required for these rule changes.
+SFOC requires verified corrected measured/reference values, the contractual guarantee point and its applicable tolerance. The S50ME-B9.3 guide's 5/6/7% values are not automatically extended to other engine models or monthly reports. No automatic ISO correction is introduced. T/C limits remain component-specific; supplied documented maxima are retained. A source cell reused for both system-oil and T/C-oil pressure does not identify a separate T/C reading; the latter remains blank with a source warning.
+
+Saved reports and protected shop/trial reference data are unchanged. Existing unsupported comparison settings migrate to inactive values. No Firebase payload update is required. Upload all ZIP contents to the repository root; the JavaScript/CSS release tag prevents stale rule files after upload.
 
 ## KAPSALI reference installation
 

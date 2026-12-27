@@ -1,0 +1,63 @@
+# Engine limits audit
+
+27 December 2026. Scope: all configured parameters, both T/C units where present, and cylinder deviations in the five configured MAN families: S70MC, S50MC-C, S70MC-C, S50ME-B9.3 and S60ME-C. The private fleet references remain outside this public package.
+
+## Findings and active rules
+
+| Parameter | Audited treatment |
+| --- | --- |
+| Mean Pi versus shop test | Review basis; ±0.5 bar is a cylinder-balancing criterion. |
+| Mean Pmax versus shop test | Review basis; ±3 bar is not a verified general shop-test tolerance. |
+| Mean Pcomp versus shop test | Review basis; no blanket ±3 bar tolerance established. |
+| Mean exhaust temperature versus shop test | Review basis; the selected cylinder deviation must not be used here. |
+| Cylinder Pi | ±0.5 bar from cylinder mean, operating guidance. |
+| Cylinder Pmax | ±3 bar from cylinder mean, operating guidance. |
+| Cylinder Pcomp | ±3 bar from mean, training guidance; not an installed alarm. |
+| Cylinder exhaust temperature | User-selected ±50°C monitoring tolerance, not certification of installed alarm logic. |
+| Cylinder pump index | User-selected ±3 in reported units; not a MAN universal tolerance. |
+| Pressure rise | Each cylinder checked. MC/MC-C: 35 bar; ME-B: 40 bar guidance. ME-C: published revisions differ; installed limit required. No universal 20 bar minimum. |
+| Scavenge temperature | Installed alarm required; automation books and 2024 paper differ in alarm/slowdown descriptions. |
+| Filter pressure drop | +50% cleaning threshold; requires clean reference at matching scavenge pressure. Threshold reached at 150%. |
+| Cooler pressure drop | Approximate +50% clean-reference guidance at matching scavenge pressure. |
+| Cooler approach / air outlet | Evaluate Air out minus CW in against clean approach at matching operating basis. |
+| Cooler water outlet | Evaluate CW out minus CW in; a changed inlet temperature is not itself cooler deterioration. |
+| Mean fuel index | Approximate +10% maintenance guidance at matching Pi, index scale and fuel basis; not a universal ECU alarm. |
+| Scavenge pressure | Unverified fixed ±10% comparison inactive. |
+| Exhaust back pressure | Static after-T/C SMCR criterion <350 mmWC; 300 mmWC is design margin. Monthly part-load values cannot establish SMCR compliance. |
+| Engine speed | Approved speed ceiling and specified MCR required. Shop-test MCR is not automatically the installed SMCR. This checks speed only, not the full torque/power envelope. |
+| System oil pressure | Family-specific normal ranges require MCR, the documented oil arrangement and gauge location. Not installed alarm/shutdown settings. |
+| System oil inlet temperature | Normal 40–47°C guidance requires correct inlet measurement and operating basis. |
+| Cooler-water inlet | 36°C FW / 32°C SW design references; no automatic operating pass/fail. |
+| Air before filters | 45°C tropical design reference; no automatic operating pass/fail. |
+| SFOC | Corrected measured/reference values, one contractual guarantee point and applicable tolerance required. The S50ME-B9.3 5/6/7% schedule is not extended automatically to other models. |
+| T/C speed | Documented component maximum required. Supplied source maxima retained. |
+| Turbine inlet temperature | Component continuous-temperature limit required. |
+| Turbine outlet temperature | Applicable installed limit required; generic normal values are not substituted for it. |
+| Compressor outlet temperature | Operating-point dependent; no applicable fixed limit verified. |
+| Exhaust receiver pressure | Load and gauge/absolute basis matter; no blanket limit assigned. |
+| T/C oil pressure | Independent inlet reading and oil-system arrangement required; duplicate system-oil mapping does not identify a separate T/C reading. |
+| Barometric pressure | Ambient/reference input; no engine acceptance tolerance assigned. |
+
+## Family-specific normal oil-pressure references
+
+These are normal-service guidance at MCR, not low-pressure alarm values.
+
+| Family | Inlet pressure, bar | Reference |
+| --- | --- | --- |
+| S50MC-C | 2.0–2.3 | MC/MC-C Volume I, 701-02 ed.0009, pp.3–4/17 |
+| S70MC | 2.1–2.4 | Same book and section |
+| S70MC-C | 2.2–2.5 | Same book and section |
+| S50ME-B | 1.8–2.4 | ME-B Instructions, 7045-0100-0007, pp.1–3/13 |
+| S60ME-C | 2.1–2.4 | ME Volume I, 701-02 ed.0010, pp.1,3–4/19 |
+
+## Bibliography
+
+- MAN B&W, *Volume I – Operation, 50–108MC/MC-C*: Guidance Value Automation, 701-02 ed.0009; Evaluation of Records, 706-02 ed.0002.
+- MAN B&W, *Volume I – Operation, 50–108ME*: 701-02 ed.0010; 706-02 ed.0001.
+- MAN B&W, *MC-C Volume I – Operation*: 706-02 ed.0005, p.3/11, distinguishes MC/MC-C and ME/ME-C pressure-rise guidance.
+- MAN B&W, *ME-B Instructions for Main Engines*: Evaluation of Records, 6345-0310-0002; Guidance Value Automation, 7045-0100-0007.
+- MAN Diesel & Turbo, *Engine Performance*, 7 June 2018, slide 48: balancing guidance.
+- MAN B&W, *S50ME-B9.3-TII Project Guide*: 2.04 p.2/9; 2.08 p.1/2; 8.05 p.1/5; 11.03 p.2/3; 12.04 p.1/1; 15.05 p.1/3. Cross-family use is limited to chapters explicitly naming that scope.
+- MAN Energy Solutions, *Influence of ambient temperature conditions* (2024), p.19.
+
+The applicable vessel manuals, approved diagrams, alarm schedules and contractual documents take precedence over general books. Public copies establish published guidance; they do not prove the installed configuration. Unverified applicability is labelled Review basis. No automatic ISO correction, reference interpolation or shared report storage was added.
