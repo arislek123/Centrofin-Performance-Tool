@@ -1,4 +1,6 @@
-import {chartMetadata} from './chart-data.js?v=20261227-shop-monitoring';
+import {hasEngineLoad,engineLoadChart,engineLoadSummary,engineLoadBasisHTML} from './engine-load.js?v=20261227-kapsali-engine-load';
+export {hasEngineLoad,engineLoadSummary} from './engine-load.js?v=20261227-kapsali-engine-load';
+import {chartMetadata} from './chart-data.js?v=20261227-kapsali-engine-load';
 export let leadVesselReference=null;
 export function installLeadReference(data){
  if(!data||!Array.isArray(data.points)||data.points.length<2)throw Error('Trial reference data is unavailable.');
@@ -92,14 +94,20 @@ export function propulsionChart({reference=null,point=null,history=[],axis='rpm'
  return svg;
 }
 
+export function propulsionEngineLoadChart(options={}){return engineLoadChart({...options,prediction:fitPrediction(options.reference?.points||[],'rpm')});}
+
 let resizeObserver=null;
 export function mountPropulsion(root,{profile,point=null,history=[],axis='rpm',showHistory=false,onAxis=()=>{},onHistory=()=>{}}){
  resizeObserver?.disconnect();resizeObserver=null;
- const reference=propulsionReference(profile.id,axis),hasTrials=Boolean(reference?.points.some(point=>positive(point[axis])&&positive(point.power))),hasPrediction=Boolean(fitPrediction(reference?.points||[],axis));
+ const hasLoad=hasEngineLoad(profile);if(axis==='engine'&&!hasLoad)axis='rpm';
+ const isEngine=axis==='engine',sourceAxis=isEngine?'rpm':axis;
+ const reference=propulsionReference(profile.id,sourceAxis),hasTrials=Boolean(reference?.points.some(point=>positive(point[sourceAxis])&&positive(point.power))),hasPrediction=Boolean(fitPrediction(reference?.points||[],sourceAxis));
  const validHistory=history.filter(p=>positive(p.power)&&(positive(p.rpm)||positive(p.speed)));
- root.innerHTML=`<section class="panel propulsion-panel"><div class="panel-head"><div class="propulsion-tabs" role="tablist" aria-label="Propulsion chart"><button type="button" role="tab" id="propulsion-rpm-tab" aria-controls="propulsion-chart-host" aria-selected="${axis==='rpm'}" data-propulsion-axis="rpm">Power–RPM</button><button type="button" role="tab" id="propulsion-speed-tab" aria-controls="propulsion-chart-host" aria-selected="${axis==='speed'}" data-propulsion-axis="speed">P–V</button></div><button type="button" class="chart-open" data-chart-open aria-label="Expand propulsion chart">⤢</button></div><div class="propulsion-legend">${hasTrials?'<span><i class="propulsion-square"></i>Sea trials</span>'+(hasPrediction?'<span><i class="propulsion-dash"></i>Prediction</span>':''):''}${point?'<span><i class="propulsion-circle"></i>'+esc(profile.id)+'</span>':''}${validHistory.length?`<label><input type="checkbox" id="propulsion-history" ${showHistory?'checked':''}> Previous reports</label>`:''}</div><div id="propulsion-chart-host" role="tabpanel" aria-labelledby="propulsion-${axis}-tab"></div><div class="propulsion-caption">${esc(propulsionSummary(reference,axis))}${point&&(!positive(point.power)||!positive(point[axis]))?' · Missing report '+(!positive(point.power)?'power':axis==='rpm'?'rpm':'observed speed'):''}</div></section>`;
+ const tabs=[...(hasLoad?[['engine','Engine load diagram']]:[]),['rpm','Power–RPM'],['speed','P–V']];
+ const rating=isEngine?`<div class="engine-load-readout"><span>${esc(profile.engine)} · VIT</span><span>Rating <strong>${fmt(profile.referenceMcrKW)} kW / ${fmt(profile.mcrRpm,1)} rpm</strong></span>${positive(point?.power)&&positive(point?.rpm)?`<span>ENG-004 <strong>${fmt(point.rpm,1)} rpm / ${fmt(point.power)} kW</strong></span>`:''}</div>`:'';
+ root.innerHTML=`<section class="panel propulsion-panel"><div class="panel-head"><div class="propulsion-tabs" role="tablist" aria-label="Propulsion chart">${tabs.map(([key,label])=>`<button type="button" role="tab" id="propulsion-${key}-tab" aria-controls="propulsion-chart-host" aria-selected="${axis===key}" data-propulsion-axis="${key}">${label}</button>`).join('')}</div><button type="button" class="chart-open" data-chart-open aria-label="Expand propulsion chart">⤢</button></div>${rating}<div class="propulsion-legend">${isEngine?'<span><i class="engine-load-line"></i>MAN reference</span><span><i class="engine-layout-dash"></i>Engine layout</span>':''}${hasTrials?'<span><i class="propulsion-square"></i>Sea trials</span>'+(hasPrediction?'<span><i class="propulsion-dash"></i>Prediction</span>':''):''}${point?'<span><i class="propulsion-circle"></i>'+esc(profile.id)+'</span>':''}${validHistory.length?`<label><input type="checkbox" id="propulsion-history" ${showHistory?'checked':''}> Previous reports</label>`:''}</div><div id="propulsion-chart-host" role="tabpanel" aria-labelledby="propulsion-${axis}-tab"></div><div class="propulsion-caption">${esc(isEngine?engineLoadSummary(profile)+' · '+(reference?.points?.length||0)+' measured trial points':propulsionSummary(reference,axis))}${point&&(!positive(point.power)||!positive(point[sourceAxis]))?' · Missing report '+(!positive(point.power)?'power':sourceAxis==='rpm'?'rpm':'observed speed'):''}</div>${isEngine?engineLoadBasisHTML(profile):''}</section>`;
  const host=root.querySelector('#propulsion-chart-host');
- const draw=()=>{host.innerHTML=propulsionChart({reference,point,history:showHistory?validHistory:[],axis,width:host.clientWidth||760});};
+ const draw=()=>{const options={profile,reference,point,history:showHistory?validHistory:[],width:host.clientWidth||980};host.innerHTML=isEngine?propulsionEngineLoadChart(options):propulsionChart({...options,axis});};
  root.querySelectorAll('[data-propulsion-axis]').forEach(button=>{button.onclick=()=>onAxis(button.dataset.propulsionAxis);});
  const checkbox=root.querySelector('#propulsion-history');if(checkbox)checkbox.onchange=()=>onHistory(checkbox.checked);
  draw();if(typeof ResizeObserver!=='undefined'){resizeObserver=new ResizeObserver(draw);resizeObserver.observe(host);}

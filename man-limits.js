@@ -1,7 +1,7 @@
-import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261227-shop-monitoring';
-import {applyReferenceScreening} from './reference-screen.js?v=20261227-shop-monitoring';
+import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261227-kapsali-engine-load';
+import {applyReferenceScreening} from './reference-screen.js?v=20261227-kapsali-engine-load';
 // Evaluations use the scope of the cited document, never a nearest-load value alone.
-import {sfocTolerance} from './extended-checks.js?v=20261227-shop-monitoring';
+import {sfocTolerance} from './extended-checks.js?v=20261227-kapsali-engine-load';
 export const ruleRevision='SHOP-MONITORING-2026-12-27';
 const mc='https://www.scribd.com/document/772561447/Vol-I-Operation-50-108MCC-Edditon-4-Rev1';
 const meb='https://www.scribd.com/document/940024047/ME-B-English';

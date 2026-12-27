@@ -1,7 +1,7 @@
-import {screeningExplanation} from './reference-screen.js?v=20261227-shop-monitoring';
-import {statusInfo,isAlarm,reviewExplanation} from './status-view.js?v=20261227-shop-monitoring';
-import {drawVectorChart} from './pdf-vectors.js?v=20261227-shop-monitoring';
-import {shortComment} from './comment-text.js?v=20261227-shop-monitoring';
+import {screeningExplanation} from './reference-screen.js?v=20261227-kapsali-engine-load';
+import {statusInfo,isAlarm,reviewExplanation} from './status-view.js?v=20261227-kapsali-engine-load';
+import {drawVectorChart} from './pdf-vectors.js?v=20261227-kapsali-engine-load';
+import {shortComment} from './comment-text.js?v=20261227-kapsali-engine-load';
 const ink=[27,52,64],muted=[112,132,143],green=[10,140,118],red=[183,74,70];
 const clean=s=>String(s??'').replace(/−/g,'-').replace(/[–—]/g,'-').replace(/Δ/g,'Delta ').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/•/g,'-').replace(/\u200b/g,'');
 const fmt=(n,d=1)=>n===null||n===undefined?'-':Number(n).toFixed(d);
@@ -13,7 +13,7 @@ export async function rasterizeChart(svg){
 }
 export async function buildPDF({jsPDF,report,assessment,reportDate,fileName,comment,charts,comparison=null,comparisonCharts=[],renderImage=null,progress=()=>{}}){
  const doc=new jsPDF({unit:'mm',format:'a4',compress:true}),M=16,W=178;let y=46;
- const fonts=await import('./font-data.js?v=20261227-shop-monitoring');doc.addFileToVFS('Trust-Normal.ttf',fonts.normal);doc.addFont('Trust-Normal.ttf','TrustFont','normal');doc.addFileToVFS('Trust-Bold.ttf',fonts.bold);doc.addFont('Trust-Bold.ttf','TrustFont','bold');
+ const fonts=await import('./font-data.js?v=20261227-kapsali-engine-load');doc.addFileToVFS('Trust-Normal.ttf',fonts.normal);doc.addFont('Trust-Normal.ttf','TrustFont','normal');doc.addFileToVFS('Trust-Bold.ttf',fonts.bold);doc.addFont('Trust-Bold.ttf','TrustFont','bold');
  doc.setProperties({title:`${report.vessel} Main Engine Performance - ${reportDate}`,subject:'ENG-004 performance evaluation',author:'Technical Department',creator:'Centrofin Performance Tool'});
  function header(section){doc.setFillColor(...ink);doc.rect(0,0,210,27,'F');doc.setTextColor(255,255,255);doc.setFont('TrustFont','bold');doc.setFontSize(13);doc.text('CENTROFIN',M,13);doc.setFont('TrustFont','normal');doc.setFontSize(8);doc.text(clean('PERFORMANCE TOOL  |  '+report.vessel),M,20);doc.text(clean(reportDate),194,13,{align:'right'});doc.setTextColor(...ink);doc.setFont('TrustFont','bold');doc.setFontSize(15);doc.text(clean(section),M,39);y=48;}
  function page(section){doc.addPage();header(section)}

@@ -43,7 +43,7 @@ Only statuses displayed as Out of limit or Out of monitoring limit contribute to
 
 ## KAPSALI reference installation
 
-Tankers now supports APNOIA and KAPSALI. All 11 existing bulk-carrier profiles are retained. The protected reference document must also be updated using the separate private Firebase package; the public website ZIP does not contain vessel reference values.
+Tankers now supports APNOIA and KAPSALI. All 11 existing bulk-carrier profiles are retained. For an existing APNOIA/KAPSALI installation, retain the current protected reference document. The public website ZIP does not contain the private fleet payload. Initial reference installation uses the separate private package already supplied.
 
 Use the existing project performance-tool-291b7 and existing account. Authentication configuration and Firestore access rules remain the same. Passwords are not included. Do not upload the private update package to GitHub.
 
@@ -51,8 +51,21 @@ The vessel name inside ENG-004 selects its profile. KAPSALI reads its own legacy
 
 Declared report load is used for shop comparison. Power-derived load is a separate source check. KAPSALI uses its matching ML-5006 / H-1927 shop test. Source PS and g/PS.h are converted consistently to kW and g/kWh. Measured SFOC and source ISO SFOC are separate; report ISO correction is not applied. Source Pi and brake MEP are separate.
 
-Sea trials are used only in Propulsion. KAPSALI Power-RPM uses three measured engine-performance pairs. Speed-Power uses the single corrected mean as reported, with its source discrepancy noted and no prediction curve from one point. Actual trial points, provenance and conversion notes remain available in Reference and chart exports. No maker operating envelope is introduced by this update.
+Sea trials are used only in Propulsion. KAPSALI Power-RPM uses three measured engine-performance pairs. Speed-Power uses the single corrected mean as reported, with its source discrepancy noted and no prediction curve from one point. Actual trial points, provenance and conversion notes remain available in Reference and chart exports. The KAPSALI Engine load diagram tab adds a MAN standard With VIT reference overlay; it does not certify the installed operating envelope.
 
 Imported reports remain in the local browser under the existing history key. Use the same site domain and browser profile to retain that local history. This update does not add shared cloud report storage.
 
 The included third-party license files belong with their components. No analytics integration is initialized.
+
+
+## KAPSALI engine load diagram · 27 December 2026
+
+KAPSALI → Propulsion opens Engine load diagram, alongside the existing Power–RPM and P–V tabs. The plot combines the standard MAN reference, all three independent measured sea-trial rpm/power pairs, the existing fitted prediction and the selected report point. Previous reports remain opt-in. The point uses reported engine rpm and Effective Power, never declared load multiplied by MCR.
+
+The maker basis is **MAN B&W Project Guide — Engine Layout and Load Diagram**, §2.04, Fig. 2.04.01 (With VIT), document 1986032-6.1; and §2.05, Fig. 2.05.01, document 1985473-0.1. These shared sections explicitly apply to S/L70MC-C, S/L60MC-C and S50MC-C; the source copy is the S50MC-C7 Project Guide, 6th edition, January 2009. This does not identify KAPSALI's engine Mark. The installed VIT is evidenced directly by the populated VIT index/control-air fields in Kapsali ME SHOP TEST.PDF, PDF pp.21 and 23–29.
+
+The plot uses the standard A = M construction. With u = n/n_A, the continuous-reference upper boundary is min(u²/0.967, u, 1), with the speed reference at 1.05 n_A. The 96.7% knee follows the stated 3.3% A construction offset. The nominal layout curve is P/P_A = u³. The shop-test PS conversion determines the reference rating; the Excel layout kW remains separate and unchanged. No optimising point O, heavy-running margin, barred speed range or overload envelope is invented.
+
+The plot is explicitly **reference only**, with no Accepted/out-of-limit status or alarm. The approved installed diagram, reference point A, engine tuning and torsional restrictions have not been verified. This qualification is visible on the plot, expanded in Diagram basis and preserved in PDF and Excel. Standard limits are not automatically installed across other vessels.
+
+Click the plot or expand button to zoom, pan and use fullscreen. Download Excel includes all boundary/curve series, the source points and a native chart linked to cells. The performance PDF includes a vector engine-load chart. No protected reference update, Firebase rule change or report-history migration is required for this website update.
