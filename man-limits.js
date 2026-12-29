@@ -1,7 +1,7 @@
-import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261227-kapsali-clean-chart';
-import {applyReferenceScreening} from './reference-screen.js?v=20261227-kapsali-clean-chart';
+import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261229-alliance';
+import {applyReferenceScreening} from './reference-screen.js?v=20261229-alliance';
 // Evaluations use the scope of the cited document, never a nearest-load value alone.
-import {sfocTolerance} from './extended-checks.js?v=20261227-kapsali-clean-chart';
+import {sfocTolerance} from './extended-checks.js?v=20261229-alliance';
 export const ruleRevision='SHOP-MONITORING-2026-12-27';
 const mc='https://www.scribd.com/document/772561447/Vol-I-Operation-50-108MCC-Edditon-4-Rev1';
 const meb='https://www.scribd.com/document/940024047/ME-B-English';
@@ -33,10 +33,12 @@ export const manSources={
 };
 const num=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
 const norm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-export function engineGroup(p){return ['S50MC-C','S70MC','S70MC-C'].includes(p?.family)?'MC':['S50ME-B','S60ME-C'].includes(p?.family)?'ME':null;}
+export function engineGroup(p){return ['S50MC-C','S60MC-C','S70MC','S70MC-C'].includes(p?.family)?'MC':['S50ME-B','S60ME-C'].includes(p?.family)?'ME':null;}
 export function engineMatches(report){
  const family=norm(report.profile?.family),stated=norm(report.engine),match=stated.match(/S\d{2}(?:ME[BC]?|MCC?)/);
- return !!family&&match?.[0]===family;
+ if(!!family&&match?.[0]===family)return true;
+ const p=report.profile,serial=report.cells?.[p?.headers?.engine_no];
+ return !!family&&Array.isArray(p?.engineAliases)&&p.engineAliases.some(alias=>norm(alias)===stated)&&!!norm(serial)&&norm(serial)===norm(p?.sourceDetails?.engineNumber);
 }
 export function policyRules(p){return {monitorPmaxPercent:5,monitorPcompPercent:5,monitorEgtRise:50,monitorSfocPercent:5,monitorScavDrop:10,pi:null,pmax:null,pcomp:null,egt:null,scavDeviation:null,cylPi:.5,cylPmax:3,cylPcomp:3,cylEgt:50,cylFuelIndex:3,drop:150,fuelIndex:110,riseMax:engineGroup(p)==='MC'?35:p?.family==='S50ME-B'?40:null,approachPercent:50};}
 export function migrateFleetRules(state,profiles){if(state.ruleRevision!==ruleRevision){for(const [id,p] of Object.entries(profiles))state.rules[id]={...(state.rules[id]||{}),...policyRules(p)};state.ruleRevision=ruleRevision;}return state;}

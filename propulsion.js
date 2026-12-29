@@ -1,6 +1,6 @@
-import {hasEngineLoad,engineLoadChart,engineLoadSummary} from './engine-load.js?v=20261227-kapsali-clean-chart';
-export {hasEngineLoad,engineLoadSummary} from './engine-load.js?v=20261227-kapsali-clean-chart';
-import {chartMetadata} from './chart-data.js?v=20261227-kapsali-clean-chart';
+import {hasEngineLoad,engineLoadChart,engineLoadSummary} from './engine-load.js?v=20261229-alliance';
+export {hasEngineLoad,engineLoadSummary} from './engine-load.js?v=20261229-alliance';
+import {chartMetadata} from './chart-data.js?v=20261229-alliance';
 export let leadVesselReference=null;
 export function installLeadReference(data){
  if(!data||!Array.isArray(data.points)||data.points.length<2)throw Error('Trial reference data is unavailable.');
@@ -22,7 +22,7 @@ const positive=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const num=v=>{if(v===null||v===undefined||v==='')return null;const s=String(v).trim().replace(',','.');return /^[+]?(?:\d+\.?\d*|\.\d+)$/.test(s)&&positive(Number(s))?Number(s):null;};
 const clean=v=>String(v??'').replace(/\s+/g,' ').trim();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=(n,d=0)=>Number(n).toLocaleString('en-GB',{maximumFractionDigits:d,minimumFractionDigits:d});
+const fmt=(n,d=0)=>n===null||n===undefined||!Number.isFinite(Number(n))?'—':Number(n).toLocaleString('en-GB',{maximumFractionDigits:d,minimumFractionDigits:d});
 
 // Read labelled report cells; never infer power from engine load or SFOC.
 export function propulsionPoint(report){
@@ -53,7 +53,7 @@ export function fitPrediction(points,axis='rpm'){
 export function propulsionSummary(reference,axis='rpm'){
  reference=axisReference(reference,axis);const count=(reference?.points||[]).filter(p=>positive(p?.[axis])&&positive(p?.power)).length;
  if(!count)return axis==='speed'&&reference?'No sea-trial ship-speed points supplied.':'No sea-trial reference assigned.';
- return (reference.caption||reference.vessel)+' · '+(count<2?'One reference point; no prediction curve.':'Prediction only')+(axis==='speed'?' · '+(reference.speedBasis==='corrected-as-reported'?'Trial corrected as reported':'Trial speeds uncorrected'):'')+(reference.shortNote?' · '+reference.shortNote:'');
+ return (reference.caption||reference.vessel)+' · '+(count<2?'One reference point; no prediction curve.':'Prediction only')+(axis==='speed'?' · '+(reference.speedBasis==='corrected-as-reported'?'Trial corrected as reported':reference.speedBasis==='analysed-as-reported'?'Trial analysed as reported':'Trial speeds uncorrected'):'')+(reference.shortNote?' · '+reference.shortNote:'');
 }
 export function propulsionChart({reference=null,point=null,history=[],axis='rpm',width=760,height=360,id='propulsion-plot'}={}){
  axis=axis==='speed'?'speed':'rpm';
@@ -85,7 +85,7 @@ export function propulsionChart({reference=null,point=null,history=[],axis='rpm'
  if(current){svg+=`<g><circle cx="${x(current[axis])}" cy="${y(current.power)}" r="22" fill="transparent"/><circle class="propulsion-current-halo" cx="${x(current[axis])}" cy="${y(current.power)}" r="11"/><circle class="measurement" cx="${x(current[axis])}" cy="${y(current.power)}" r="6"/><title>${title(current,current.vessel+' · selected report')}</title></g>`;}
  const chartModel={version:1,title:label,xLabel:axis==='rpm'?'Engine speed (rpm)':'Reported ship speed (kn)',yLabel:'Power (kW)',unit:'kW',
   axes:{xmin:0,xmax,ymin:0,ymax,xTicks:Array.from({length:count},(_,i)=>{const value=xmax*i/(count-1);return {value,label:fmt(value,axis==='speed'?1:0)}}),yTicks:Array.from({length:5},(_,i)=>({value:ymax*i/4,label:fmt(ymax*i/4)}))},
-  series:[],limits:[],notes:reference?[reference.vessel+' · '+(reference.relation||'lead-vessel')+' trials · '+reference.document+' · PDF p. '+reference.page,model?'Prediction only; not an engine operating limit.':'No prediction curve; insufficient trial points.','Trial brake power and report effective power have not been independently reconciled.',...(reference.conversionNote?[reference.conversionNote]:[]),...(reference.notes||[]),...(axis==='speed'?[reference.speedBasis==='corrected-as-reported'?'Trial reference corrected as reported; report STW/SOG unverified.':'Trial speeds uncorrected; report STW/SOG unverified.']:[])]:['No sea-trial reference assigned.']};
+  series:[],limits:[],notes:reference?[reference.vessel+' · '+(reference.relation||'lead-vessel')+' trials · '+reference.document+' · PDF p. '+reference.page,model?'Prediction only; not an engine operating limit.':'No prediction curve; insufficient trial points.','Trial brake power and report effective power have not been independently reconciled.',...(reference.conversionNote?[reference.conversionNote]:[]),...(reference.notes||[]),...(axis==='speed'?[reference.speedBasis==='corrected-as-reported'?'Trial reference corrected as reported; report STW/SOG unverified.':reference.speedBasis==='analysed-as-reported'?'Trial analysed as reported; correction method not supplied. Report STW/SOG unverified.':'Trial speeds uncorrected; report STW/SOG unverified.']:[])]:['No sea-trial reference assigned.']};
  if(model)chartModel.series.push({name:'Prediction (estimate)',kind:'prediction',color:'#0a8c76',marker:null,line:true,curve:{k:model.k,exponent:3,from:0,to:curveEnd},points:Array.from({length:101},(_,i)=>{const value=curveEnd*i/100;return {x:value,y:model.predict(value)}})});
  if(previous.length)chartModel.series.push({name:'Previous reports',kind:'history',color:'#b4c4cc',marker:'circle',line:false,points:previous.map(p=>({x:p[axis],y:p.power,label:clean(p.date)}))});
  if(trials.length)chartModel.series.push({name:reference.vessel+' sea trials',kind:'reference',color:'#0a8c76',marker:'square',line:false,points:trials.filter(valid).map(p=>({x:p[axis],y:p.power,label:p.test}))});
@@ -104,7 +104,7 @@ export function mountPropulsion(root,{profile,point=null,history=[],axis='rpm',s
  const reference=propulsionReference(profile.id,sourceAxis),hasTrials=Boolean(reference?.points.some(point=>positive(point[sourceAxis])&&positive(point.power))),hasPrediction=Boolean(fitPrediction(reference?.points||[],sourceAxis));
  const validHistory=history.filter(p=>positive(p.power)&&(positive(p.rpm)||positive(p.speed)));
  const tabs=[...(hasLoad?[['engine','Engine load diagram']]:[]),['rpm','Power–RPM'],['speed','P–V']];
- const rating=isEngine?`<div class="engine-load-readout"><span>${esc(profile.engine)} · VIT</span><span>Rating <strong>${fmt(profile.referenceMcrKW)} kW / ${fmt(profile.mcrRpm,1)} rpm</strong></span>${positive(point?.power)&&positive(point?.rpm)?`<span>ENG-004 <strong>${fmt(point.rpm,1)} rpm / ${fmt(point.power)} kW</strong></span>`:''}</div>`:'';
+ const rating=isEngine?`<div class="engine-load-readout"><span>${esc(profile.engine)}${profile.engineLoadBasis?.vitStatus==='not documented'?'':' · VIT'}</span><span>Rating <strong>${fmt(profile.referenceMcrKW)} kW / ${fmt(profile.mcrRpm,1)} rpm</strong></span>${positive(point?.power)&&positive(point?.rpm)?`<span>ENG-004 <strong>${fmt(point.rpm,1)} rpm / ${fmt(point.power)} kW</strong></span>`:''}</div>`:'';
  root.innerHTML=`<section class="panel propulsion-panel"><div class="panel-head"><div class="propulsion-tabs" role="tablist" aria-label="Propulsion chart">${tabs.map(([key,label])=>`<button type="button" role="tab" id="propulsion-${key}-tab" aria-controls="propulsion-chart-host" aria-selected="${axis===key}" data-propulsion-axis="${key}">${label}</button>`).join('')}</div><button type="button" class="chart-open" data-chart-open aria-label="Expand propulsion chart">⤢</button></div>${rating}<div class="propulsion-legend">${isEngine?'<span><i class="engine-load-line"></i>MAN reference</span>':''}${hasTrials?'<span><i class="propulsion-square"></i>Sea trials</span>'+(hasPrediction?'<span><i class="propulsion-dash"></i>Prediction</span>':''):''}${point?'<span><i class="propulsion-circle"></i>'+esc(profile.id)+'</span>':''}${validHistory.length?`<label><input type="checkbox" id="propulsion-history" ${showHistory?'checked':''}> Previous reports</label>`:''}</div><div id="propulsion-chart-host" role="tabpanel" aria-labelledby="propulsion-${axis}-tab"></div>${!isEngine?`<div class="propulsion-caption">${esc(propulsionSummary(reference,axis))}${point&&(!positive(point.power)||!positive(point[sourceAxis]))?' · Missing report '+(!positive(point.power)?'power':sourceAxis==='rpm'?'rpm':'observed speed'):''}</div>`:''}</section>`;
  const host=root.querySelector('#propulsion-chart-host');
  const draw=()=>{const options={profile,reference,point,history:showHistory?validHistory:[],width:host.clientWidth||980};host.innerHTML=isEngine?propulsionEngineLoadChart(options):propulsionChart({...options,axis});};

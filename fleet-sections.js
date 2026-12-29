@@ -1,4 +1,4 @@
-import {icon} from './ui-icons.js?v=20261227-kapsali-clean-chart';
+import {icon} from './ui-icons.js?v=20261229-alliance';
 
 export const fleetSections = Object.freeze({bulk:'Bulk Carriers',tankers:'Tankers'});
 

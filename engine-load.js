@@ -1,21 +1,21 @@
-import {chartMetadata} from './chart-data.js?v=20261227-kapsali-clean-chart';
+import {chartMetadata} from './chart-data.js?v=20261229-alliance';
 
 const positive=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=(n,d=0)=>Number(n).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
 export const loadDiagramBasis={
  book:'MAN B&W Project Guide — Engine Layout and Load Diagram',
- section:'§2.04, Fig. 2.04.01 (With VIT), document 1986032-6.1; §2.05, Fig. 2.05.01, document 1985473-0.1',
+ section:'§2.04, Fig. 2.04.01 (With / Without VIT), document 1986032-6.1; §2.05, Fig. 2.05.01, document 1985473-0.1',
  scope:'The cited sections expressly cover S/L70MC-C, S/L60MC-C and S50MC-C. The source copy is the S50MC-C7 Project Guide, 6th edition, January 2009.',
  construction:'Standard case A = M. Knee speed = 96.7% of A, from the stated 3.3% A construction offset. Line 4: P/P_A = (n/n_A)² / 0.967. Line 5: P/P_A = n/n_A. Line 7: P/P_A = 1. Line 3: n/n_A = 1.05.',
  qualification:'Standard MAN reference, scaled to the shop-test rating; not the approved load diagram for this installation. Installed tuning, reference point A, torsional restrictions and any barred speed range remain unverified. No engine-load alarm or Accepted status is generated from this overlay.'
 };
 
-// Enabled only for the vessel whose installed VIT was checked in the supplied test.
-export function hasEngineLoad(profile){return profile?.id==='KAPSALI'&&profile.family==='S70MC-C'&&positive(profile.referenceMcrKW)&&positive(profile.mcrRpm);}
+// Enable only an explicitly checked engine family and installed VIT configuration.
+export function hasEngineLoad(profile){return ((profile?.id==='KAPSALI'&&profile.family==='S70MC-C')||((profile?.engineLoadBasis?.verifiedVIT===true||profile?.engineLoadBasis?.reviewedStandardBoundary===true)&&profile.family===profile.engineLoadBasis.engineFamily&&['S50MC-C','S60MC-C','S70MC-C'].includes(profile.family)))&&positive(profile.referenceMcrKW)&&positive(profile.mcrRpm);}
 
 export function engineLoadSummary(profile){
- return hasEngineLoad(profile)?'MAN standard · With VIT · reference only':'';
+ return hasEngineLoad(profile)?profile.engineLoadBasis?.vitStatus==='not documented'?'MAN standard · reference only':'MAN standard · With VIT · reference only':'';
 }
 
 export function standardLoadBoundary(speedRatio){
@@ -46,17 +46,19 @@ export function engineLoadModel({profile,reference=null,point=null,history=[],pr
  ];
  if(prediction&&trials.length>=2){const to=Math.max(...trials.map(p=>p.rpm));if(to>xmin)series.push({name:'Sea-trial prediction · cubic estimate',kind:'prediction',color:'#0a8c76',marker:null,line:true,dashed:true,curve:{k:prediction.k,exponent:3,from:xmin,to},points:sample(xmin,to,121,prediction.predict)});}
  if(previous.length)series.push({name:'Previous reports',kind:'history',color:'#b4c4cc',marker:'circle',line:false,points:previous.map(p=>({x:p.rpm,y:p.power,label:reportDate(p.date)}))});
- if(trials.length)series.push({name:'KAPSALI sea trials',kind:'reference',color:'#0a8c76',marker:'square',line:false,points:trials.map(p=>({x:p.rpm,y:p.power,label:p.test}))});
+ if(trials.length)series.push({name:profile.id+' sea trials',kind:'reference',color:'#0a8c76',marker:'square',line:false,points:trials.map(p=>({x:p.rpm,y:p.power,label:p.test}))});
  series.push({name:'Shop-test rating M · standard A = M',kind:'rating',color:'#173f50',marker:'circle',line:false,points:[{x:rpm,y:power,label:'M · '+fmt(rpm,1)+' rpm / '+fmt(power,2)+' kW'}]});
- if(current)series.push({name:'KAPSALI selected report',kind:'measurement',color:'#1c5679',marker:'circle',line:false,points:[{x:current.rpm,y:current.power,label:reportDate(current.date)} ]});
+ if(current)series.push({name:profile.id+' selected report',kind:'measurement',color:'#1c5679',marker:'circle',line:false,points:[{x:current.rpm,y:current.power,label:reportDate(current.date)} ]});
  const area=[{x:xmin,y:0},...torque,{x:rpm,y:power},{x:right,y:power},{x:right,y:0}];
- return {version:1,title:'Engine load diagram · KAPSALI',xLabel:'Engine speed (rpm)',yLabel:'Power (kW)',unit:'kW',
+ return {version:1,title:'Engine load diagram · '+profile.id,xLabel:'Engine speed (rpm)',yLabel:'Power (kW)',unit:'kW',
   axes:{xmin,xmax,ymin:0,ymax,xTicks:Array.from({length:7},(_,i)=>{const value=xmin+(xmax-xmin)*i/6;return {value,label:fmt(value,1)}}),yTicks:Array.from({length:7},(_,i)=>{const value=ymax*i/6;return {value,label:fmt(value)}})},
   series,limits:[],areas:[{color:'#edf3f5',points:area}],rating:{rpm,power},
   notes:[engineLoadSummary(profile),loadDiagramBasis.book+'; '+loadDiagramBasis.section,loadDiagramBasis.scope,loadDiagramBasis.construction,loadDiagramBasis.qualification,
-   'VIT fitted: Kapsali ME SHOP TEST.PDF, PDF p.21 (VIT index) and pp.23–29 (V.I.T control air / VIT index).',
-   'Reference rating: '+fmt(power/.73549875)+' PS × 0.73549875 = '+power+' kW at '+rpm+' rpm, shop-test PDF pp.20–21. ENG-004 layout power '+profile.mcrKW+' kW is retained separately; difference '+fmt(profile.mcrKW-power,2)+' kW.',
-   'Sea trials: '+(reference?.document||'not supplied')+', PDF pp. '+(reference?.page||'—')+'. All reported measured rpm / power pairs retained, including the two separate 89.4 rpm runs.',
+   ...(profile.engineLoadBasis?.notes||[
+    'VIT fitted: Kapsali ME SHOP TEST.PDF, PDF p.21 (VIT index) and pp.23–29 (V.I.T control air / VIT index).',
+    'Reference rating: '+fmt(power/.73549875)+' PS × 0.73549875 = '+power+' kW at '+rpm+' rpm, shop-test PDF pp.20–21. ENG-004 layout power '+profile.mcrKW+' kW is retained separately; difference '+fmt(profile.mcrKW-power,2)+' kW.'
+   ]),
+   'Sea trials: '+(reference?.document||'not supplied')+', PDF pp. '+(reference?.page||'—')+'. Reported measured rpm / power pairs retained.',
    'Report point: measured engine rpm and labelled Effective Power (kW). Declared engine-load percentage is not used to calculate power.',
    'Trial brake power and report effective power are shown as reported; their measurement bases have not been independently reconciled.',
    'No invented heavy-running / light-running margin, optimising point O, overload envelope or barred speed range is plotted.',
@@ -70,10 +72,10 @@ export function engineLoadChart({profile,reference=null,point=null,history=[],pr
  const x=n=>L+(n-a.xmin)/(a.xmax-a.xmin)*pw,y=n=>T+ph-(n-a.ymin)/(a.ymax-a.ymin)*ph;
  const path=pts=>pts.map((p,i)=>(i?'L':'M')+x(p.x).toFixed(3)+','+y(p.y).toFixed(3)).join(' ');
  const clip=esc(id)+'-clip';
- let svg=`<svg class="chart propulsion-chart engine-load-chart" viewBox="0 0 ${W} ${H}" height="${H}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="KAPSALI engine load diagram: MAN standard reference, sea trials and selected report"><title>Engine load diagram · KAPSALI</title><desc>MAN standard With VIT reference, scaled to the shop-test rating. Not the approved diagram for this installation. Squares: measured sea trials. Blue circle: selected ENG-004 report. No operational verdict.</desc><defs><clipPath id="${clip}"><rect x="${L}" y="${T}" width="${pw}" height="${ph}"/></clipPath></defs>`;
+ let svg=`<svg class="chart propulsion-chart engine-load-chart" viewBox="0 0 ${W} ${H}" height="${H}" role="button" tabindex="0" aria-haspopup="dialog" aria-label="${esc(profile.id)} engine load diagram: MAN standard reference, sea trials and selected report"><title>${esc(model.title)}</title><desc>${esc(engineLoadSummary(profile))}, scaled to the shop-test rating. Not the approved diagram for this installation. Squares: measured sea trials. Blue circle: selected ENG-004 report. No operational verdict.</desc><defs><clipPath id="${clip}"><rect x="${L}" y="${T}" width="${pw}" height="${ph}"/></clipPath></defs>`;
  for(const tick of a.yTicks)svg+=`<line class="tick" x1="${L}" x2="${W-R}" y1="${y(tick.value)}" y2="${y(tick.value)}"/><text x="${L-8}" y="${y(tick.value)+4}" text-anchor="end">${fmt(tick.value)}</text>`;
  for(const [i,tick] of a.xTicks.entries())if(!small||i%2===0)svg+=`<line class="tick" x1="${x(tick.value)}" x2="${x(tick.value)}" y1="${T}" y2="${H-B}"/><text x="${x(tick.value)}" y="${H-B+20}" text-anchor="${i===0?'start':i===a.xTicks.length-1?'end':'middle'}">${tick.label}</text>`;
- svg+=`<text class="label" x="${L}" y="17">Power (kW)</text><text class="label" x="${W-R}" y="17" text-anchor="end">${small?'MAN reference':'MAN standard · With VIT · reference only'}</text><text class="label" x="${L+pw/2}" y="${H-7}" text-anchor="middle">Engine speed (rpm)</text><g clip-path="url(#${clip})">`;
+ svg+=`<text class="label" x="${L}" y="17">Power (kW)</text><text class="label" x="${W-R}" y="17" text-anchor="end">${small?'MAN reference':esc(engineLoadSummary(profile))}</text><text class="label" x="${L+pw/2}" y="${H-7}" text-anchor="middle">Engine speed (rpm)</text><g clip-path="url(#${clip})">`;
  for(const area of model.areas)svg+=`<path d="${path(area.points)} Z" fill="${area.color}" fill-opacity="0.9"/>`;
  for(const s of model.series){
   if(s.line)svg+=`<path class="${s.kind==='prediction'?'propulsion-prediction ':''}engine-${s.kind}" d="${path(s.points)}" fill="none" stroke="${s.color}" stroke-width="${s.kind==='prediction'?2.4:2}"${s.dashed?' stroke-dasharray="6 5"':''}><title>${esc(s.name)}</title></path>`;
