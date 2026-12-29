@@ -1,4 +1,4 @@
-import {icon} from './ui-icons.js?v=20261229-alliance';
+import {icon} from './ui-icons.js?v=20261229-ulsan-pacific-express';
 
 export const fleetSections = Object.freeze({bulk:'Bulk Carriers',tankers:'Tankers'});
 

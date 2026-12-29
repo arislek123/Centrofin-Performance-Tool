@@ -1,4 +1,4 @@
-import {fieldsFor,assess} from './engine.js?v=20261229-alliance';
+import {fieldsFor,assess} from './engine.js?v=20261229-ulsan-pacific-express';
 export function compareReports(first,second,shop,rules){
  if(first.vessel!==second.vessel)throw Error('Comparison requires reports from the same vessel.');
  const firstAssessment=assess(first,shop,rules),secondAssessment=assess(second,shop,rules);

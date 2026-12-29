@@ -1,4 +1,4 @@
-import {conciseRule} from './status-view.js?v=20261229-alliance';
+import {conciseRule} from './status-view.js?v=20261229-ulsan-pacific-express';
 export function shortComment(row){
  if(row.guidanceSummary)return conciseRule(row.guidanceSummary);
  if(row.status==='Missing input')return 'Measurement missing.';

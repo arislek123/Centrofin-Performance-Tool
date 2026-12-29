@@ -1,7 +1,7 @@
-import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261229-alliance';
-import {applyReferenceScreening} from './reference-screen.js?v=20261229-alliance';
+import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261229-ulsan-pacific-express';
+import {applyReferenceScreening} from './reference-screen.js?v=20261229-ulsan-pacific-express';
 // Evaluations use the scope of the cited document, never a nearest-load value alone.
-import {sfocTolerance} from './extended-checks.js?v=20261229-alliance';
+import {sfocTolerance} from './extended-checks.js?v=20261229-ulsan-pacific-express';
 export const ruleRevision='SHOP-MONITORING-2026-12-27';
 const mc='https://www.scribd.com/document/772561447/Vol-I-Operation-50-108MCC-Edditon-4-Rev1';
 const meb='https://www.scribd.com/document/940024047/ME-B-English';
@@ -33,9 +33,11 @@ export const manSources={
 };
 const num=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
 const norm=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-export function engineGroup(p){return ['S50MC-C','S60MC-C','S70MC','S70MC-C'].includes(p?.family)?'MC':['S50ME-B','S60ME-C'].includes(p?.family)?'ME':null;}
+export function engineGroup(p){return ['S50MC-C','S60MC-C','S70MC','S70MC-C'].includes(p?.family)?'MC':['S50ME-B','S60ME-C','G50ME-C'].includes(p?.family)?'ME':null;}
 export function engineMatches(report){
- const family=norm(report.profile?.family),stated=norm(report.engine),match=stated.match(/S\d{2}(?:ME[BC]?|MCC?)/);
+ const family=norm(report.profile?.family),stated=norm(report.engine),match=stated.match(/[SG]\d{2}(?:ME[BC]?|MCC?)/);
+ const aliasProfile=report.profile,aliasSerial=report.cells?.[aliasProfile?.headers?.engine_no];
+ if(aliasProfile?.engineAliases?.some(alias=>norm(alias)===stated))return !!norm(aliasSerial)&&norm(aliasSerial)===norm(aliasProfile.sourceDetails?.engineNumber);
  if(!!family&&match?.[0]===family)return true;
  const p=report.profile,serial=report.cells?.[p?.headers?.engine_no];
  return !!family&&Array.isArray(p?.engineAliases)&&p.engineAliases.some(alias=>norm(alias)===stated)&&!!norm(serial)&&norm(serial)===norm(p?.sourceDetails?.engineNumber);
@@ -47,6 +49,7 @@ function oilEvidence(p,sensor='PT8108'){
  return engineGroup(p)==='MC'?source('MAN normal-service guidance','MAN B&W, Volume I – Operation, 50–108MC/MC-C; §701-02 ed.0009, pp.1,3–4/17, '+sensor,mc):p.family==='S50ME-B'?source('MAN normal-service guidance','MAN B&W, ME-B Instructions; Guidance Value Automation, 7045-0100-0007, pp.1–3/13, '+sensor,meb):source('MAN normal-service guidance','MAN B&W, Volume I – Operation, 50–108ME; §701-02 ed.0010, pp.1,3–4/19, '+sensor,mec);
 }
 export function cylinderEvidence(p,id){
+ if(p.family==='G50ME-C')return source('Selected monitoring tolerance','Performance Tool — selected cylinder monitoring: Pi ±0.5 bar, Pmax/Pcomp ±3 bar, E/G ±50°C from cylinder mean. Installed G50ME-C alarm compliance is not assessed.');
  if(id==='fuelIndex')return manSources.configured;
  if(id==='pcomp')return manSources.compression;
  if(id==='egt')return p.family==='S50ME-B'?source('Configured monitoring tolerance','MAN B&W, ME-B Instructions; Guidance Value Automation, 7045-0100-0007, pp.8–9/13, TC8702; user-selected monitoring ±50°C',meb):p.family==='S60ME-C'?source('Configured monitoring tolerance','MAN B&W, Volume I – Operation, 50–108ME; §701-02 ed.0010, pp.11–12/19, TC8702; user-selected monitoring ±50°C',mec):manSources.exhaust;
@@ -118,7 +121,7 @@ export function applyManLimits(rows,report,rules,referenceLoad){
  if(tempReady)set('loTemp',tempSource,v.loTemp<40||v.loTemp>47?'Out of limit':'Within guidance','40–47°C — engine-inlet normal range');
  else review('loTemp',tempSource,'40–47°C — engine-inlet normal range','measurement / operating basis unverified');
  const speed=num(c.smcrRpm),speedLimit=speed>0?`≤${fmt(speed*1.05,2)} rpm — 105% verified SMCR`:'105% SMCR — approved speed ceiling / SMCR required';
- if(speed>0&&verified('standardSpeedLimitVerified'))set('rpm',manSources.speed,v.rpm>speed*1.05+1e-9?'Out of limit':'Within speed ceiling',speedLimit);else review('rpm',manSources.speed,speedLimit);
+ if(speed>0&&verified('standardSpeedLimitVerified'))set('rpm',manSources.speed,v.rpm>speed*1.05+1e-9?'Out of limit':'Within speed ceiling',speedLimit);else review('rpm',manSources.speed,p.family==='G50ME-C'?'Approved installed speed ceiling required.':speedLimit);
  const sfoc=get('sfoc');if(sfoc){const measured=num(c.correctedSFOC),reference=num(c.correctedReference),load=num(c.guaranteeLoad),entered=num(c.guaranteeTolerance),tol=entered>0?entered:norm(p.engine).includes('S50MEB93')?sfocTolerance(load):null,ready=verified('sfocVerified')&&measured>0&&reference>0&&load!==null&&Math.abs(report.load-load)<1e-9&&tol>0;
   const evidence=entered>0?{...manSources.vessel,basis:c.evidence||manSources.vessel.basis,label:c.evidence||manSources.vessel.label}:manSources.sfoc;
   if(ready){set('sfoc',evidence,measured>reference*(1+tol/100)+1e-9?'Out of limit':'Within limit',`Corrected ${fmt(measured)} / ${fmt(reference)} g/kWh; ≤${fmt(reference*(1+tol/100))} g/kWh (+${tol}%, ${load}% guarantee point)`);sfoc.correctedDeviation=(measured/reference-1)*100;sfoc.allowedDeviation=tol;}else review('sfoc',evidence,'Verified corrected SFOC / contractual tolerance required.');

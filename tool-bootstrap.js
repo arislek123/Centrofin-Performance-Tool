@@ -1,8 +1,8 @@
-import {installProfiles} from './fleet-data.js?v=20261229-alliance';
-import {installLeadReference,installPropulsionReferences} from './propulsion.js?v=20261229-alliance';
-const leave=()=>{document.documentElement.classList.add('auth-locked');location.replace('./index.html?v=20261229-alliance');};
+import {installProfiles} from './fleet-data.js?v=20261229-ulsan-pacific-express';
+import {installLeadReference,installPropulsionReferences} from './propulsion.js?v=20261229-ulsan-pacific-express';
+const leave=()=>{document.documentElement.classList.add('auth-locked');location.replace('./index.html?v=20261229-ulsan-pacific-express');};
 try{
- const session=await import('./auth-client.js?v=20261229-alliance');
+ const session=await import('./auth-client.js?v=20261229-ulsan-pacific-express');
  if(!await session.currentUser()||session.sessionExpired()){await session.logout();leave();}
  else{
   const data=await session.loadReferences();installProfiles(data.profiles);installLeadReference(data.leadVesselReference);installPropulsionReferences(data.propulsionReferences||{});
@@ -14,12 +14,12 @@ try{
   });
   const check=()=>{if(session.sessionExpired())session.logout().finally(leave);};
   window.addEventListener('pageshow',check);window.addEventListener('focus',check);setInterval(check,60000);
-  await import('./app.js?v=20261229-alliance');document.documentElement.classList.remove('auth-locked');
+  await import('./app.js?v=20261229-ulsan-pacific-express');document.documentElement.classList.remove('auth-locked');
  }
 }catch{
  document.body.replaceChildren();document.documentElement.classList.remove('auth-locked');
  const main=document.createElement('main');main.style.cssText='margin:10vh auto;max-width:480px;padding:24px';
  const title=document.createElement('h1');title.textContent='Unable to open the tool';
  const text=document.createElement('p');text.textContent='Please sign in again. If the problem continues, contact the administrator.';
- const link=document.createElement('a');link.href='./index.html?v=20261229-alliance';link.textContent='Sign in';main.append(title,text,link);document.body.append(main);
+ const link=document.createElement('a');link.href='./index.html?v=20261229-ulsan-pacific-express';link.textContent='Sign in';main.append(title,text,link);document.body.append(main);
 }

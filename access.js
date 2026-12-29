@@ -24,8 +24,8 @@
     if(pending||!username.reportValidity()||!password.reportValidity())return;
     pending=true;button.disabled=true;button.querySelector('span').textContent='Signing in…';message.hidden=true;
     try{
-      const session=await import('./auth-client.js?v=20261229-alliance');
-      await session.login(username.value,password.value);password.value='';location.replace('./tool.html?v=20261229-alliance');
+      const session=await import('./auth-client.js?v=20261229-ulsan-pacific-express');
+      await session.login(username.value,password.value);password.value='';location.replace('./tool.html?v=20261229-ulsan-pacific-express');
     }catch(error){
       password.value='';
       const code=error?.code||'';
@@ -33,8 +33,8 @@
     }
     finally{pending=false;button.disabled=false;button.querySelector('span').textContent='Sign in';}
   }
-  import('./auth-client.js?v=20261229-alliance').then(async session=>{
-    if(await session.currentUser()&&!session.sessionExpired())location.replace('./tool.html?v=20261229-alliance');
+  import('./auth-client.js?v=20261229-ulsan-pacific-express').then(async session=>{
+    if(await session.currentUser()&&!session.sessionExpired())location.replace('./tool.html?v=20261229-ulsan-pacific-express');
   }).catch(()=>{});
   button.addEventListener('click',signIn,{signal:controller.signal});
   for(const input of [username,password]){

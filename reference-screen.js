@@ -37,5 +37,5 @@ export function applyReferenceScreening(rows,report,{oilRange,scavengeReferenceS
  const oil=get('lo');if(oilRange&&oil)screen(oil.id,`${fmt(oilRange[0])}–${fmt(oilRange[1])} bar (normal inlet reference at MCR)`,oil.actual>=oilRange[0]-1e-9&&oil.actual<=oilRange[1]+1e-9,'Screen against the family-specific normal inlet range. The actual oil arrangement, gauge point and MCR condition remain unverified.');
  const oilTemp=get('loTemp');screen('loTemp','40–47°C (normal engine-inlet reference)',oilTemp?.actual>=40&&oilTemp?.actual<=47,'Normal engine-inlet temperature reference; installed alarm and operating-point applicability are not verified.');
  const speed=get('rpm'),rated=number(p.ratedSpeedReference??p.mcrRPM??p.referenceMcrRPM??p.shop?.[100]?.['Engine Speed']);
- if(rated>0&&speed?.actual>0)screen('rpm',`≤${fmt(rated*1.05,2)} rpm (105% shop-test rated-speed reference)`,speed.actual<=rated*1.05+1e-9,'Reference speed screen. Shop-test rated speed is not substituted for verified installed SMCR or an approved load diagram.');
+ if(!p.skipRatedSpeedScreen&&rated>0&&speed?.actual>0)screen('rpm',`≤${fmt(rated*1.05,2)} rpm (105% shop-test rated-speed reference)`,speed.actual<=rated*1.05+1e-9,'Reference speed screen. Shop-test rated speed is not substituted for verified installed SMCR or an approved load diagram.');
 }

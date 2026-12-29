@@ -1,4 +1,4 @@
-import {chartMetadata} from './chart-data.js?v=20261229-alliance';
+import {chartMetadata} from './chart-data.js?v=20261229-ulsan-pacific-express';
 
 const positive=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -12,10 +12,10 @@ export const loadDiagramBasis={
 };
 
 // Enable only an explicitly checked engine family and installed VIT configuration.
-export function hasEngineLoad(profile){return ((profile?.id==='KAPSALI'&&profile.family==='S70MC-C')||((profile?.engineLoadBasis?.verifiedVIT===true||profile?.engineLoadBasis?.reviewedStandardBoundary===true)&&profile.family===profile.engineLoadBasis.engineFamily&&['S50MC-C','S60MC-C','S70MC-C'].includes(profile.family)))&&positive(profile.referenceMcrKW)&&positive(profile.mcrRpm);}
+export function hasEngineLoad(profile){return ((profile?.id==='KAPSALI'&&profile.family==='S70MC-C')||((profile?.engineLoadBasis?.verifiedVIT===true||profile?.engineLoadBasis?.reviewedStandardBoundary===true)&&profile.family===profile.engineLoadBasis.engineFamily&&(['S50MC-C','S60MC-C','S70MC-C'].includes(profile.family)||profile.family==='G50ME-C'&&profile.engineLoadBasis.boundaryVersion==='MAN-199061101-graph')))&&positive(profile.referenceMcrKW)&&positive(profile.mcrRpm);}
 
 export function engineLoadSummary(profile){
- return hasEngineLoad(profile)?profile.engineLoadBasis?.vitStatus==='not documented'?'MAN standard · reference only':'MAN standard · With VIT · reference only':'';
+ return hasEngineLoad(profile)?profile.family==='G50ME-C'?'MAN graphical reference · not installed limits':profile.engineLoadBasis?.vitStatus==='not documented'?'MAN standard · reference only':'MAN standard · With VIT · reference only':'';
 }
 
 export function standardLoadBoundary(speedRatio){
@@ -35,11 +35,15 @@ export function engineLoadModel({profile,reference=null,point=null,history=[],pr
  const xmin=observed.length?Math.min(rpm*.5,...observed.map(p=>p.rpm*.92)):rpm*.5;
  const xmax=Math.max(rpm*1.1,...observed.map(p=>p.rpm*1.05));
  const ymax=Math.max(power*1.2,...observed.map(p=>p.power*1.12));
+ const modern=profile.engineLoadBasis?.boundaryVersion==='MAN-199061101-graph';
  const knee=rpm*.967,right=rpm*1.05;
- const torque=sample(xmin,knee,101,n=>power*(n/rpm)**2/.967);
+ // Graphical samples from Fig.2.03.02; they are not installed limiter settings.
+ const traced=[[.4,.163],[.5,.257],[.6,.376],[.7,.507],[.8,.660],[.9,.840],[.94,.917],[.967,.967]];
+ const graphical=n=>{const u=n/rpm;let i=traced.findIndex(p=>p[0]>=u);if(i<1)i=1;const a=traced[i-1],b=traced[i];return power*(a[1]+(b[1]-a[1])*(u-a[0])/(b[0]-a[0]));};
+ const torque=sample(Math.max(xmin,modern?rpm*.4:xmin),knee,101,modern?graphical:n=>power*(n/rpm)**2/.967);
  // Do not infer the installed optimising point from the VIT breakpoint or Pmax.
  const series=[
-  {name:'MAN line 4 · torque/speed reference',kind:'engine-reference',color:'#5c7380',marker:null,line:true,points:torque},
+  {name:modern?'MAN line 4 · approximate graphical reference':'MAN line 4 · torque/speed reference',kind:'engine-reference',color:'#5c7380',marker:null,line:true,points:torque},
   {name:'MAN line 5 · MEP reference',kind:'engine-reference',color:'#5c7380',marker:null,line:true,points:[{x:knee,y:power*.967},{x:rpm,y:power}]},
   {name:'MAN line 7 · continuous-power reference',kind:'engine-reference',color:'#5c7380',marker:null,line:true,points:[{x:rpm,y:power},{x:right,y:power}]},
   {name:'MAN line 3 · speed reference',kind:'engine-reference',color:'#5c7380',marker:null,line:true,points:[{x:right,y:0},{x:right,y:power}]}
@@ -47,13 +51,13 @@ export function engineLoadModel({profile,reference=null,point=null,history=[],pr
  if(prediction&&trials.length>=2){const to=Math.max(...trials.map(p=>p.rpm));if(to>xmin)series.push({name:'Sea-trial prediction · cubic estimate',kind:'prediction',color:'#0a8c76',marker:null,line:true,dashed:true,curve:{k:prediction.k,exponent:3,from:xmin,to},points:sample(xmin,to,121,prediction.predict)});}
  if(previous.length)series.push({name:'Previous reports',kind:'history',color:'#b4c4cc',marker:'circle',line:false,points:previous.map(p=>({x:p.rpm,y:p.power,label:reportDate(p.date)}))});
  if(trials.length)series.push({name:profile.id+' sea trials',kind:'reference',color:'#0a8c76',marker:'square',line:false,points:trials.map(p=>({x:p.rpm,y:p.power,label:p.test}))});
- series.push({name:'Shop-test rating M · standard A = M',kind:'rating',color:'#173f50',marker:'circle',line:false,points:[{x:rpm,y:power,label:'M · '+fmt(rpm,1)+' rpm / '+fmt(power,2)+' kW'}]});
+ series.push({name:modern?'Ship-specific shop-test SMCR':'Shop-test rating M · standard A = M',kind:'rating',color:'#173f50',marker:'circle',line:false,points:[{x:rpm,y:power,label:'M · '+fmt(rpm,1)+' rpm / '+fmt(power,2)+' kW'}]});
  if(current)series.push({name:profile.id+' selected report',kind:'measurement',color:'#1c5679',marker:'circle',line:false,points:[{x:current.rpm,y:current.power,label:reportDate(current.date)} ]});
  const area=[{x:xmin,y:0},...torque,{x:rpm,y:power},{x:right,y:power},{x:right,y:0}];
  return {version:1,title:'Engine load diagram · '+profile.id,xLabel:'Engine speed (rpm)',yLabel:'Power (kW)',unit:'kW',
   axes:{xmin,xmax,ymin:0,ymax,xTicks:Array.from({length:7},(_,i)=>{const value=xmin+(xmax-xmin)*i/6;return {value,label:fmt(value,1)}}),yTicks:Array.from({length:7},(_,i)=>{const value=ymax*i/6;return {value,label:fmt(value)}})},
   series,limits:[],areas:[{color:'#edf3f5',points:area}],rating:{rpm,power},
-  notes:[engineLoadSummary(profile),loadDiagramBasis.book+'; '+loadDiagramBasis.section,loadDiagramBasis.scope,loadDiagramBasis.construction,loadDiagramBasis.qualification,
+  notes:[engineLoadSummary(profile),...(modern?[]:[loadDiagramBasis.book+'; '+loadDiagramBasis.section,loadDiagramBasis.scope,loadDiagramBasis.construction,loadDiagramBasis.qualification]),
    ...(profile.engineLoadBasis?.notes||[
     'VIT fitted: Kapsali ME SHOP TEST.PDF, PDF p.21 (VIT index) and pp.23–29 (V.I.T control air / VIT index).',
     'Reference rating: '+fmt(power/.73549875)+' PS × 0.73549875 = '+power+' kW at '+rpm+' rpm, shop-test PDF pp.20–21. ENG-004 layout power '+profile.mcrKW+' kW is retained separately; difference '+fmt(profile.mcrKW-power,2)+' kW.'
