@@ -1,5 +1,5 @@
-import {exportChartExcel} from './chart-data.js?v=20261230-shilla-dragon-breeze';
-import {prepareDownload} from './downloads.js?v=20261230-shilla-dragon-breeze';
+import {exportChartExcel} from './chart-data.js?v=20261230-dynasty';
+import {prepareDownload} from './downloads.js?v=20261230-dynasty';
 export const BASE = {x:0,y:0,w:560,h:240};
 export const MAX_ZOOM = 20;
 export function constrainBox(box,base=BASE){

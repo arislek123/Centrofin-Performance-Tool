@@ -1,6 +1,6 @@
-import {config} from './firebase-config.js?v=20261230-shilla-dragon-breeze';
-import {initializeApp,initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,getIdToken} from './firebase-sdk.js?v=20261230-shilla-dragon-breeze';
-import {permittedUser,loginEmail,parseReferenceDocument} from './auth-policy.js?v=20261230-shilla-dragon-breeze';
+import {config} from './firebase-config.js?v=20261230-dynasty';
+import {initializeApp,initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut,getIdToken} from './firebase-sdk.js?v=20261230-dynasty';
+import {permittedUser,loginEmail,parseReferenceDocument} from './auth-policy.js?v=20261230-dynasty';
 if(!config?.firebase?.apiKey||!config?.allowedUid)throw Error('Sign-in is not configured.');
 const app=initializeApp(config.firebase);
 const auth=initializeAuth(app,{persistence:browserSessionPersistence});

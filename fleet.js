@@ -1,9 +1,15 @@
-import {profiles} from './fleet-data.js?v=20261230-shilla-dragon-breeze';
-import {migrateFleetRules} from './man-limits.js?v=20261230-shilla-dragon-breeze';
+import {profiles} from './fleet-data.js?v=20261230-dynasty';
+import {migrateFleetRules} from './man-limits.js?v=20261230-dynasty';
 export {profiles};
 export function normalizeVessel(value){return String(value??'').toUpperCase().replace(/^NAME\s+OF\s+VESSEL\s*:\s*/,'').replace(/^M\s*[/\.]?\s*[VT]\.?\s+/,'').replace(/[.]/g,'').replace(/\s+/g,' ').trim();}
 export function matchesVessel(value,profile){const name=normalizeVessel(value);return !!name&&[profile.id,...(profile.aliases||[])].some(alias=>normalizeVessel(alias)===name);}
-export function detectProfile(cells){const found=Object.values(profiles).filter(p=>matchesVessel(cells[p.headers.vessel_name],p));if(found.length!==1)throw Error(found.length?'Ambiguous vessel identity in workbook.':'Vessel is missing or is not in the configured fleet.');return found[0];}
+export function reportVesselValue(cells,profile){
+ const primary=profile.headers.vessel_name;if(!profile.vesselFallbackCells?.length)return cells[primary];
+ const values=[cells[primary],...profile.vesselFallbackCells.map(cell=>{const value=cells[cell],pattern=profile.vesselFallbackPatterns?.[cell];return !pattern||new RegExp(pattern,'i').test(String(value??''))?value:null;})].filter(value=>normalizeVessel(value));
+ if(new Set(values.map(normalizeVessel)).size>1)throw Error('Conflicting vessel names in workbook headers.');
+ return values[0];
+}
+export function detectProfile(cells){const found=Object.values(profiles).filter(p=>matchesVessel(reportVesselValue(cells,p),p));if(found.length!==1)throw Error(found.length?'Ambiguous vessel identity in workbook.':'Vessel is missing or is not in the configured fleet.');return found[0];}
 export function selectWorkbook(workbook,convertCell){
  const found=[];
  for(const name of workbook.SheetNames){if(/iso|corrected|macro|comment/i.test(name))continue;const sheet=workbook.Sheets[name],cells={};for(const [key,c] of Object.entries(sheet)){if(key[0]!=='!')cells[key]=convertCell(c);}try{const profile=detectProfile(cells);found.push({profile,cells,sheetName:name});}catch{}}

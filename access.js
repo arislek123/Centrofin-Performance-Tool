@@ -24,8 +24,8 @@
     if(pending||!username.reportValidity()||!password.reportValidity())return;
     pending=true;button.disabled=true;button.querySelector('span').textContent='Signing in…';message.hidden=true;
     try{
-      const session=await import('./auth-client.js?v=20261230-shilla-dragon-breeze');
-      await session.login(username.value,password.value);password.value='';location.replace('./tool.html?v=20261230-shilla-dragon-breeze');
+      const session=await import('./auth-client.js?v=20261230-dynasty');
+      await session.login(username.value,password.value);password.value='';location.replace('./tool.html?v=20261230-dynasty');
     }catch(error){
       password.value='';
       const code=error?.code||'';
@@ -33,8 +33,8 @@
     }
     finally{pending=false;button.disabled=false;button.querySelector('span').textContent='Sign in';}
   }
-  import('./auth-client.js?v=20261230-shilla-dragon-breeze').then(async session=>{
-    if(await session.currentUser()&&!session.sessionExpired())location.replace('./tool.html?v=20261230-shilla-dragon-breeze');
+  import('./auth-client.js?v=20261230-dynasty').then(async session=>{
+    if(await session.currentUser()&&!session.sessionExpired())location.replace('./tool.html?v=20261230-dynasty');
   }).catch(()=>{});
   button.addEventListener('click',signIn,{signal:controller.signal});
   for(const input of [username,password]){

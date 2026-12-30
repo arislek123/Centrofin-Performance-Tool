@@ -1,4 +1,4 @@
-import {chartMetadata} from './chart-data.js?v=20261230-shilla-dragon-breeze';
+import {chartMetadata} from './chart-data.js?v=20261230-dynasty';
 
 const positive=n=>typeof n==='number'&&Number.isFinite(n)&&n>0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

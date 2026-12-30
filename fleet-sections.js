@@ -1,4 +1,4 @@
-import {icon} from './ui-icons.js?v=20261230-shilla-dragon-breeze';
+import {icon} from './ui-icons.js?v=20261230-dynasty';
 
 export const fleetSections = Object.freeze({bulk:'Bulk Carriers',tankers:'Tankers'});
 
