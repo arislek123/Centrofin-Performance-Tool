@@ -1,5 +1,5 @@
-import {profiles} from './fleet-data.js?v=20261229-ulsan-pacific-express';
-import {migrateFleetRules} from './man-limits.js?v=20261229-ulsan-pacific-express';
+import {profiles} from './fleet-data.js?v=20261230-shilla-dragon-breeze';
+import {migrateFleetRules} from './man-limits.js?v=20261230-shilla-dragon-breeze';
 export {profiles};
 export function normalizeVessel(value){return String(value??'').toUpperCase().replace(/^NAME\s+OF\s+VESSEL\s*:\s*/,'').replace(/^M\s*[/\.]?\s*[VT]\.?\s+/,'').replace(/[.]/g,'').replace(/\s+/g,' ').trim();}
 export function matchesVessel(value,profile){const name=normalizeVessel(value);return !!name&&[profile.id,...(profile.aliases||[])].some(alias=>normalizeVessel(alias)===name);}

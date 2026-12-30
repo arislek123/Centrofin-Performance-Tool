@@ -1,4 +1,4 @@
-import {icon} from './ui-icons.js?v=20261229-ulsan-pacific-express';
+import {icon} from './ui-icons.js?v=20261230-shilla-dragon-breeze';
 const escapeHTML=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function vesselMatches(profile,query){const terms=String(query).trim().toUpperCase().split(/\s+/).filter(Boolean),text=[profile.id,profile.engine,profile.family].join(' ').toUpperCase();return terms.every(term=>text.includes(term));}
 export function setupVesselPicker({profiles,getSelected,onSelect,isBusy=()=>false,getProfiles=()=>profiles}){

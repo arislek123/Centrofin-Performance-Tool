@@ -1,6 +1,6 @@
-import {applyManLimits,policyRules,cylinderEvidence,engineMatches} from './man-limits.js?v=20261229-ulsan-pacific-express';
-import {profiles,normalizeVessel,matchesVessel} from './fleet.js?v=20261229-ulsan-pacific-express';
-import {monitoringDefaults} from './extended-checks.js?v=20261229-ulsan-pacific-express';
+import {applyManLimits,policyRules,cylinderEvidence,engineMatches} from './man-limits.js?v=20261230-shilla-dragon-breeze';
+import {profiles,normalizeVessel,matchesVessel} from './fleet.js?v=20261230-shilla-dragon-breeze';
+import {monitoringDefaults} from './extended-checks.js?v=20261230-shilla-dragon-breeze';
 export const fields = [
  ['pi','Average Pi','bar',null,23],['pmax','Average Pmax','bar',null,24],['pcomp','Average Pcomp','bar',null,26],['egt','Average exhaust temperature','°C',null,31],
  ['rpm','Engine speed','rpm','I17'],['fuelIndex','Fuel index ECU','%','K17'],['sfoc','Effective fuel consumption','g/kWh','E21'],['scavPressure','Scavenge pressure','bar','V37'],['scavTemp','Scavenge temperature','°C','A52'],['tcSpeed','Turbocharger speed','rpm','N46'],['filterDrop','Air filter pressure drop','mmWC','R46'],['coolerDrop','Air cooler pressure drop','mmWC','T46'],['cwIn','Cooling water inlet','°C','A46'],['cwOut','Cooling water outlet','°C','B46'],['lo','System lubricating oil pressure','bar','J50'],['airBefore','Air before filters','°C','B58'],['airIn','Air cooler inlet','°C','D58'],['airOut','Air cooler outlet','°C','G58'],['exhIn','Turbine exhaust inlet','°C','F38'],['exhOut','Turbine exhaust outlet','°C','H38'],['backPressure','Exhaust back pressure','mmWC','L46']
@@ -38,7 +38,8 @@ export function reportFieldCell(cells,profile,id,cell){
  if(cells&&profile.numberedCoolerRows&&['cwIn','cwOut'].includes(id)){const numbered=number(cells.A42)===1&&number(cells.B42)===1;return (id==='cwIn'?'A':'B')+(numbered?'43':'42');}
  return cell;
 }
-export function powerLoadPercent(cells,profile){const power=profile.effectivePowerCell?number(cells[profile.effectivePowerCell]):null,entered=profile.mcrCell?number(cells[profile.mcrCell]):profile.mcrKW,mcr=entered??(profile.ratingSourceFallback?profile.referenceMcrKW:null);return power!==null&&mcr>0?power/mcr*100:null;}
+export function knownMcrDiscrepancy(cells,profile){const value=profile.mcrCell?number(cells[profile.mcrCell]):null;return value!==null&&profile.referenceMcrKW>0&&(profile.invalidReportedMcrValues||[]).some(n=>typeof n==='number'&&Math.abs(n-value)<1e-9);}
+export function powerLoadPercent(cells,profile){const power=profile.effectivePowerCell?number(cells[profile.effectivePowerCell]):null,entered=profile.mcrCell?number(cells[profile.mcrCell]):profile.mcrKW,mcr=knownMcrDiscrepancy(cells,profile)?profile.referenceMcrKW:entered??(profile.ratingSourceFallback?profile.referenceMcrKW:null);return power!==null&&mcr>0?power/mcr*100:null;}
 export function extract(cells,context={},profile=profiles.RUBY,sheetName=profile.sheet){
  const h=profile.headers,vessel=normalizeVessel(cells[h.vessel_name]);
  if(!matchesVessel(cells[h.vessel_name],profile))throw Error('This profile accepts '+profile.id+' reports only. Vessel at '+h.vessel_name+': '+(vessel||'missing'));
@@ -47,7 +48,7 @@ export function extract(cells,context={},profile=profiles.RUBY,sheetName=profile
  const note=engineLabelNote(cells[h.engine_type],profile);if(note)result.warnings.push(note);
  const normalize=text=>String(text??'').toUpperCase().replace(/[^A-Z0-9]/g,'');
  for(const check of profile.componentChecks||[]){const text=String(cells[check.cell]??''),reported=check.pattern?text.match(new RegExp(check.pattern,'i'))?.[1]:text,allowed=[check.expected,...(check.aliases||[])].map(normalize);if(!reported||!allowed.includes(normalize(reported)))result.warnings.push(check.label+': report '+(reported||'not stated')+' · shop test '+check.expected+'. Check reference basis.');}
- if(profile.mcrCell&&profile.referenceMcrKW>0){const mcr=number(cells[profile.mcrCell]);if(mcr===null)result.warnings.push('Report MCR missing at '+profile.mcrCell+(profile.ratingSourceFallback?'; source rating '+profile.referenceMcrKW+' kW used for power-load check.':'; power-based load unavailable.'));else if(Math.abs(mcr-profile.referenceMcrKW)>1)result.warnings.push('MCR basis: report '+mcr.toLocaleString('en-GB')+' kW · shop/trials '+profile.referenceMcrKW.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})+' kW. Report MCR used for power-load check.');}
+ if(profile.mcrCell&&profile.referenceMcrKW>0){const mcr=number(cells[profile.mcrCell]);if(mcr===null)result.warnings.push('Report MCR missing at '+profile.mcrCell+(profile.ratingSourceFallback?'; source rating '+profile.referenceMcrKW+' kW used for power-load check.':'; power-based load unavailable.'));else if(knownMcrDiscrepancy(cells,profile))result.warnings.push('Report MCR '+mcr+' kW at '+profile.mcrCell+' conflicts with shop/trials; source '+profile.referenceMcrKW+' kW used for power-load check.');else if(Math.abs(mcr-profile.referenceMcrKW)>1)result.warnings.push('MCR basis: report '+mcr.toLocaleString('en-GB')+' kW · shop/trials '+profile.referenceMcrKW.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})+' kW. Report MCR used for power-load check.');}
  result.powerBasedLoad=powerLoadPercent(cells,profile);
  if(result.powerBasedLoad!==null&&result.load!==null&&Math.abs(result.powerBasedLoad-result.load)>1)result.warnings.push('Reported load '+result.load.toFixed(2)+'% · power-based '+result.powerBasedLoad.toFixed(2)+'%. Reported load used.');
 

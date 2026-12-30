@@ -1,6 +1,6 @@
-import {hasEngineLoad,engineLoadChart,engineLoadSummary} from './engine-load.js?v=20261229-ulsan-pacific-express';
-export {hasEngineLoad,engineLoadSummary} from './engine-load.js?v=20261229-ulsan-pacific-express';
-import {chartMetadata} from './chart-data.js?v=20261229-ulsan-pacific-express';
+import {hasEngineLoad,engineLoadChart,engineLoadSummary} from './engine-load.js?v=20261230-shilla-dragon-breeze';
+export {hasEngineLoad,engineLoadSummary} from './engine-load.js?v=20261230-shilla-dragon-breeze';
+import {chartMetadata} from './chart-data.js?v=20261230-shilla-dragon-breeze';
 export let leadVesselReference=null;
 export function installLeadReference(data){
  if(!data||!Array.isArray(data.points)||data.points.length<2)throw Error('Trial reference data is unavailable.');

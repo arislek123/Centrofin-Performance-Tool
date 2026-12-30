@@ -1,7 +1,7 @@
-import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261229-ulsan-pacific-express';
-import {applyReferenceScreening} from './reference-screen.js?v=20261229-ulsan-pacific-express';
+import {applyMonitoringLimits,monitoringDefinitions,monitoringEvidence} from './monitoring-limits.js?v=20261230-shilla-dragon-breeze';
+import {applyReferenceScreening} from './reference-screen.js?v=20261230-shilla-dragon-breeze';
 // Evaluations use the scope of the cited document, never a nearest-load value alone.
-import {sfocTolerance} from './extended-checks.js?v=20261229-ulsan-pacific-express';
+import {sfocTolerance} from './extended-checks.js?v=20261230-shilla-dragon-breeze';
 export const ruleRevision='SHOP-MONITORING-2026-12-27';
 const mc='https://www.scribd.com/document/772561447/Vol-I-Operation-50-108MCC-Edditon-4-Rev1';
 const meb='https://www.scribd.com/document/940024047/ME-B-English';
